@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+/frontend/.next/
+/frontend/out/
+
+# Environments
+/backend/venv/
+/backend/.env
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.asyncio/
+.cache/
+
+# OS Files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+import uuid
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.security import decode_token
+from app.models.user import User, UserRole
+
+bearer_scheme = HTTPBearer()
+
+_CREDENTIALS_EXC = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Could not validate credentials",
+    headers={"WWW-Authenticate": "Bearer"},
+)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    token = credentials.credentials
+    payload = decode_token(token)
+
+    if payload is None or payload.get("type") != "access":
+        raise _CREDENTIALS_EXC
+
+    sub = payload.get("sub")
+    if not sub:
+        raise _CREDENTIALS_EXC
+
+    user = db.query(User).filter(User.id == uuid.UUID(sub)).first()
+    if user is None or not user.is_active:
+        raise _CREDENTIALS_EXC
+    return user
+
+
+def require_role(*allowed_roles: UserRole):
+    def role_checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have permission to perform this action",
+            )
+        return current_user
+    return role_checker
