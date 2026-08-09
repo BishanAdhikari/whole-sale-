@@ -145,17 +145,18 @@ def get_product_sales_summary(
         cost = float(item.cost_price if item.cost_price is not None else item.unit_price)
         prof = rev - (cost * qty)
 
-        if sale.created_at >= year_start:
+        created_at_naive = sale.created_at.replace(tzinfo=None) if sale.created_at else None
+        if created_at_naive and created_at_naive >= year_start:
             year_units += qty
             year_rev += rev
             year_profit += prof
             
-            if sale.created_at >= month_start:
+            if created_at_naive >= month_start:
                 month_units += qty
                 month_rev += rev
                 month_profit += prof
                 
-                if sale.created_at >= today_start:
+                if created_at_naive >= today_start:
                     today_units += qty
                     today_rev += rev
                     today_profit += prof
