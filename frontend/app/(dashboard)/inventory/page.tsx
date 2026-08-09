@@ -293,8 +293,8 @@ export default function InventoryPage() {
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="label">Opening Stock *</label>
-              <input className="input" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+              <label className="label">Opening Stock (Optional)</label>
+              <input className="input" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" />
             </div>
             <div>
               <label className="label">Unit (e.g. box, meter)</label>
