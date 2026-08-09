@@ -32,6 +32,11 @@ export default function InventoryPage() {
   const [adjustDelta, setAdjustDelta] = useState("");
   const [adjustReason, setAdjustReason] = useState("purchase");
 
+  // History states
+  const [historyModal, setHistoryModal] = useState(false);
+  const [historyData, setHistoryData] = useState<any>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
   const loadProducts = () => {
     setLoading(true);
     let path = `/products?q=${encodeURIComponent(search)}`;
@@ -133,6 +138,21 @@ export default function InventoryPage() {
     setAdjustModal(true);
   };
 
+  const openHistory = async (p: Product) => {
+    setSelectedProduct(p);
+    setHistoryLoading(true);
+    setHistoryModal(true);
+    setHistoryData(null);
+    try {
+      const data = await api.get<any>(`/products/${p.id}/sales-summary`);
+      setHistoryData(data);
+    } catch (err: any) {
+      show(err.message, "error");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to deactivate this product?")) return;
     try {
@@ -222,6 +242,9 @@ export default function InventoryPage() {
               className: "text-right",
               render: (row) => (
                 <div className="flex gap-2 justify-end">
+                  <button className="btn-secondary btn-sm" onClick={() => openHistory(row)}>
+                    Sales History
+                  </button>
                   <button className="btn-secondary btn-sm" onClick={() => openAdjust(row)}>
                     Adjust Stock
                   </button>
@@ -366,6 +389,88 @@ export default function InventoryPage() {
             <button className="btn-primary" type="submit">Adjust</button>
           </div>
         </form>
+      </Modal>
+
+      {/* Product Sales History Modal */}
+      <Modal open={historyModal} onClose={() => setHistoryModal(false)} title={`Product Sales History: ${selectedProduct?.name}`}>
+        {historyLoading ? (
+          <div className="flex justify-center py-10"><Spinner size={6} /></div>
+        ) : historyData ? (
+          <div className="space-y-6">
+            <div>
+              <p className="text-xs text-slate-400">Code: {historyData.product_code} {historyData.sku ? `| SKU: ${historyData.sku}` : ""}</p>
+            </div>
+
+            {/* Daily/Monthly/Yearly comparison cards */}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="card bg-slate-50 border border-slate-100 p-3 shadow-none">
+                <p className="text-xs text-slate-400 uppercase font-semibold">Today</p>
+                <p className="text-xl font-bold text-slate-800 mt-1">{historyData.today.units_sold} {historyData.unit}</p>
+                <div className="text-[10px] text-slate-400 mt-1 space-y-0.5">
+                  <p>Rev: Rs. {historyData.today.revenue.toFixed(2)}</p>
+                  <p className="text-emerald-600">Profit: Rs. {historyData.today.profit.toFixed(2)}</p>
+                </div>
+              </div>
+              
+              <div className="card bg-slate-50 border border-slate-100 p-3 shadow-none">
+                <p className="text-xs text-slate-400 uppercase font-semibold">This Month</p>
+                <p className="text-xl font-bold text-slate-800 mt-1">{historyData.month.units_sold} {historyData.unit}</p>
+                <div className="text-[10px] text-slate-400 mt-1 space-y-0.5">
+                  <p>Rev: Rs. {historyData.month.revenue.toFixed(2)}</p>
+                  <p className="text-emerald-600">Profit: Rs. {historyData.month.profit.toFixed(2)}</p>
+                </div>
+              </div>
+
+              <div className="card bg-slate-50 border border-slate-100 p-3 shadow-none">
+                <p className="text-xs text-slate-400 uppercase font-semibold">This Year</p>
+                <p className="text-xl font-bold text-slate-800 mt-1">{historyData.year.units_sold} {historyData.unit}</p>
+                <div className="text-[10px] text-slate-400 mt-1 space-y-0.5">
+                  <p>Rev: Rs. {historyData.year.revenue.toFixed(2)}</p>
+                  <p className="text-emerald-600">Profit: Rs. {historyData.year.profit.toFixed(2)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Recent transactions log table */}
+            <div className="space-y-2">
+              <h4 className="font-semibold text-slate-700 text-sm">Recent Transactions (Last 10)</h4>
+              <Table<any>
+                columns={[
+                  { key: "invoice_number", header: "Invoice" },
+                  { 
+                    key: "created_at", 
+                    header: "Date",
+                    render: (row) => new Date(row.created_at).toLocaleString()
+                  },
+                  { 
+                    key: "quantity", 
+                    header: "Qty",
+                    render: (row) => `${row.quantity} ${historyData.unit}`
+                  },
+                  { 
+                    key: "unit_price", 
+                    header: "Unit Price",
+                    render: (row) => `Rs. ${Number(row.unit_price).toFixed(2)}`
+                  },
+                  { 
+                    key: "line_total", 
+                    header: "Total",
+                    render: (row) => `Rs. ${Number(row.line_total).toFixed(2)}`
+                  }
+                ]}
+                rows={historyData.recent_sales}
+                keyField="invoice_number"
+                emptyMessage="This product has not been sold yet."
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button className="btn-secondary" type="button" onClick={() => setHistoryModal(false)}>Close</button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-center py-6 text-slate-400">Failed to load statistics.</p>
+        )}
       </Modal>
 
       {toast && <Toast message={toast.message} type={toast.type} onDismiss={dismiss} />}

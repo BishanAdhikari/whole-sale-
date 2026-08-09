@@ -99,3 +99,97 @@ def adjust_product_stock(
         return adjust_stock(db, product, data.delta)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/{product_id}/sales-summary")
+def get_product_sales_summary(
+    product_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from datetime import datetime, time
+    from app.models.sale import SaleItem, Sale
+    
+    product = get_product_by_id(db, product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    items = db.query(SaleItem).filter(SaleItem.product_id == product_id).all()
+
+    now = datetime.now()
+    today_start = datetime.combine(now.date(), time.min)
+    month_start = datetime(now.year, now.month, 1)
+    year_start = datetime(now.year, 1, 1)
+
+    today_units = 0
+    today_rev = 0.0
+    today_profit = 0.0
+
+    month_units = 0
+    month_rev = 0.0
+    month_profit = 0.0
+
+    year_units = 0
+    year_rev = 0.0
+    year_profit = 0.0
+
+    recent_sales = []
+
+    for item in items:
+        sale = item.sale
+        if not sale:
+            continue
+        
+        qty = item.quantity
+        rev = float(item.line_total)
+        cost = float(item.cost_price if item.cost_price is not None else item.unit_price)
+        prof = rev - (cost * qty)
+
+        if sale.created_at >= year_start:
+            year_units += qty
+            year_rev += rev
+            year_profit += prof
+            
+            if sale.created_at >= month_start:
+                month_units += qty
+                month_rev += rev
+                month_profit += prof
+                
+                if sale.created_at >= today_start:
+                    today_units += qty
+                    today_rev += rev
+                    today_profit += prof
+
+        recent_sales.append({
+            "invoice_number": sale.invoice_number,
+            "created_at": sale.created_at.isoformat(),
+            "quantity": qty,
+            "unit_price": float(item.unit_price),
+            "line_total": rev
+        })
+
+    recent_sales.sort(key=lambda x: x["created_at"], reverse=True)
+
+    return {
+        "product_name": product.name,
+        "product_code": product.product_code,
+        "sku": product.sku,
+        "unit": product.unit or "pcs",
+        "today": {
+            "units_sold": today_units,
+            "revenue": today_rev,
+            "profit": today_profit
+        },
+        "month": {
+            "units_sold": month_units,
+            "revenue": month_rev,
+            "profit": month_profit
+        },
+        "year": {
+            "units_sold": year_units,
+            "revenue": year_rev,
+            "profit": year_profit
+        },
+        "recent_sales": recent_sales[:10]
+    }
+
