@@ -37,7 +37,19 @@ def get_products(
 
 
 def create_product(db: Session, product_in: ProductCreate) -> Product:
-    db_product = Product(**product_in.model_dump())
+    data = product_in.model_dump()
+    if not data.get("product_code"):
+        import random
+        while True:
+            code = f"PROD-{''.join(random.choices('0123456789', k=6))}"
+            existing = db.query(Product).filter(Product.product_code == code).first()
+            if not existing:
+                data["product_code"] = code
+                break
+    if data.get("selling_price") is None:
+        data["selling_price"] = 0.0
+
+    db_product = Product(**data)
     db.add(db_product)
     db.commit()
     db.refresh(db_product)

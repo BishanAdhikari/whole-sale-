@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field, field_validator
 
 class ProductCreate(BaseModel):
     name: str
-    product_code: str
+    product_code: Optional[str] = None
     sku: Optional[str] = None
-    selling_price: Decimal = Field(gt=0, description="Selling price must be greater than zero")
+    selling_price: Optional[Decimal] = Field(default=Decimal("0.00"), ge=0)
     cost_price: Optional[Decimal] = Field(default=None, ge=0)
     quantity: int = Field(default=0, ge=0)
     reorder_threshold: int = Field(default=5, ge=0)

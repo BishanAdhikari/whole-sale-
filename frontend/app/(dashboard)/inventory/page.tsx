@@ -58,9 +58,9 @@ export default function InventoryPage() {
     try {
       await api.post("/products/", {
         name,
-        product_code: productCode,
+        product_code: productCode || undefined,
         sku: sku || undefined,
-        selling_price: parseFloat(sellingPrice),
+        selling_price: sellingPrice ? parseFloat(sellingPrice) : undefined,
         cost_price: costPrice ? parseFloat(costPrice) : undefined,
         quantity: parseInt(quantity) || 0,
         reorder_threshold: parseInt(reorderThreshold) || 5,
@@ -273,8 +273,8 @@ export default function InventoryPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Product Code / Barcode *</label>
-              <input className="input" type="text" value={productCode} onChange={(e) => setProductCode(e.target.value)} required />
+              <label className="label">Product Code / Barcode (Optional)</label>
+              <input className="input" type="text" value={productCode} onChange={(e) => setProductCode(e.target.value)} placeholder="Auto-generated if empty" />
             </div>
             <div>
               <label className="label">SKU (Optional)</label>
@@ -283,8 +283,8 @@ export default function InventoryPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Selling Price (Rs.) *</label>
-              <input className="input" type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} required />
+              <label className="label">Selling Price (Rs.) (Optional)</label>
+              <input className="input" type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} placeholder="0.00" />
             </div>
             <div>
               <label className="label">Cost Price (Rs.) (Optional)</label>
