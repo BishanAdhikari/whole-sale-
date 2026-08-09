@@ -1,0 +1,67 @@
+import uuid
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from app.core.database import get_db
+from app.core.deps import get_current_user
+from app.schemas.supplier import SupplierCreate, SupplierUpdate, SupplierOut, SupplierPurchaseCreate, SupplierPurchaseOut
+from app.crud.supplier import (
+    create_supplier, get_supplier_by_id, get_suppliers, update_supplier,
+    create_supplier_purchase, get_supplier_purchases
+)
+from app.models.user import User
+
+router = APIRouter(prefix="/suppliers", tags=["Suppliers"])
+
+
+@router.post("/", response_model=SupplierOut, status_code=201)
+def add_supplier(
+    supplier_in: SupplierCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return create_supplier(db, supplier_in)
+
+
+@router.get("/", response_model=list[SupplierOut])
+def list_suppliers(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    q: str = Query("", description="Search suppliers"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return get_suppliers(db, limit=limit, offset=offset, q=q)
+
+
+@router.put("/{supplier_id}", response_model=SupplierOut)
+def edit_supplier(
+    supplier_id: uuid.UUID,
+    supplier_in: SupplierUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    supplier = get_supplier_by_id(db, supplier_id)
+    if not supplier:
+        raise HTTPException(status_code=404, detail="Supplier not found")
+    return update_supplier(db, supplier, supplier_in)
+
+
+@router.post("/purchases", response_model=SupplierPurchaseOut, status_code=201)
+def add_supplier_purchase(
+    purchase_in: SupplierPurchaseCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return create_supplier_purchase(db, purchase_in)
+
+
+@router.get("/purchases", response_model=list[SupplierPurchaseOut])
+def list_supplier_purchases(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    supplier_id: Optional[uuid.UUID] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return get_supplier_purchases(db, limit=limit, offset=offset, supplier_id=supplier_id)

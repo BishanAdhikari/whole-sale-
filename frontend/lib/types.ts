@@ -44,3 +44,35 @@ export interface Sale {
   created_at: string;
   line_items: SaleItem[];
 }
+
+export interface Supplier {
+  id: string;
+  name: string;
+  contact_person?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  pan_vat?: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface SupplierPurchaseItem {
+  id: string;
+  product_id?: string;
+  product_name: string;
+  quantity: number;
+  unit_cost: number;
+  line_total: number;
+}
+
+export interface SupplierPurchase {
+  id: string;
+  supplier_id?: string;
+  bill_number?: string;
+  purchase_date: string;
+  total_amount: number;
+  created_at: string;
+  line_items: SupplierPurchaseItem[];
+  supplier?: Supplier;
+}

@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import engine, Base
-from app.api import auth_router, product_router, customer_router, sale_router, dashboard_router
+from app.api import auth_router, product_router, customer_router, sale_router, dashboard_router, supplier_router
 
 # Create missing tables dynamically on startup
 Base.metadata.create_all(bind=engine)
@@ -38,6 +38,7 @@ app.include_router(product_router)
 app.include_router(customer_router)
 app.include_router(sale_router)
 app.include_router(dashboard_router)
+app.include_router(supplier_router)
 
 
 @app.get("/health")

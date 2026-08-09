@@ -8,6 +8,7 @@ from app.models.user import User, UserRole
 from app.models.product import Product
 from app.models.customer import Customer
 from app.models.sale import Sale, SaleItem
+from app.models.supplier import Supplier, SupplierPurchase, SupplierPurchaseItem
 from app.schemas.sale import SaleCreate, SaleItemCreate
 from app.crud.sale import checkout_sale
 from app.crud.product import create_product
@@ -28,6 +29,9 @@ def db():
     session = TestingSessionLocal()
     try:
         # Clear tables if they have dirty records
+        session.query(SupplierPurchaseItem).delete()
+        session.query(SupplierPurchase).delete()
+        session.query(Supplier).delete()
         session.query(SaleItem).delete()
         session.query(Sale).delete()
         session.query(Product).delete()

@@ -1,0 +1,371 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { Spinner } from "@/components/ui/Spinner";
+import { Table } from "@/components/ui/Table";
+import { Modal } from "@/components/ui/Modal";
+import { Toast, useToast } from "@/components/ui/Toast";
+import { Product, Supplier, SupplierPurchase } from "@/lib/types";
+
+interface PurchaseCartItem {
+  product: Product;
+  quantity: number;
+  unitCost: number;
+}
+
+export default function PurchasesPage() {
+  const { toast, show, dismiss } = useToast();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [purchases, setPurchases] = useState<SupplierPurchase[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Cart state
+  const [cart, setCart] = useState<PurchaseCartItem[]>([]);
+  const [selectedSupplierId, setSelectedSupplierId] = useState("");
+  const [billNumber, setBillNumber] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+
+  // Selected Purchase Modal
+  const [detailModal, setDetailModal] = useState(false);
+  const [selectedPurchase, setSelectedPurchase] = useState<SupplierPurchase | null>(null);
+
+  const loadData = () => {
+    setLoading(true);
+    Promise.all([
+      api.get<Product[]>("/products"),
+      api.get<Supplier[]>("/suppliers"),
+      api.get<SupplierPurchase[]>("/suppliers/purchases")
+    ])
+      .then(([p, s, pur]) => {
+        setProducts(p);
+        setSuppliers(s);
+        setPurchases(pur);
+      })
+      .catch((err) => show(err.message, "error"))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []); // eslint-disable-line
+
+  const addToCart = (product: Product) => {
+    const existing = cart.find((item) => item.product.id === product.id);
+    if (existing) {
+      setCart(
+        cart.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        )
+      );
+    } else {
+      setCart([...cart, { product, quantity: 1, unitCost: product.cost_price || 0 }]);
+    }
+  };
+
+  const updateQuantity = (productId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setCart(cart.filter((item) => item.product.id !== productId));
+      return;
+    }
+    setCart(
+      cart.map((item) =>
+        item.product.id === productId ? { ...item, quantity } : item
+      )
+    );
+  };
+
+  const updateCost = (productId: string, unitCost: number) => {
+    setCart(
+      cart.map((item) =>
+        item.product.id === productId ? { ...item, unitCost: unitCost >= 0 ? unitCost : 0 } : item
+      )
+    );
+  };
+
+  const removeFromCart = (productId: string) => {
+    setCart(cart.filter((item) => item.product.id !== productId));
+  };
+
+  const subtotal = cart.reduce((sum, item) => sum + item.unitCost * item.quantity, 0);
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) {
+      show("Please add products to the purchase cart first", "error");
+      return;
+    }
+    if (!selectedSupplierId) {
+      show("Please select a Supplier", "error");
+      return;
+    }
+
+    setCheckoutLoading(true);
+    try {
+      await api.post("/suppliers/purchases", {
+        supplier_id: selectedSupplierId,
+        bill_number: billNumber || undefined,
+        line_items: cart.map((item) => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+          unit_cost: item.unitCost
+        }))
+      });
+
+      show("Stock purchase registered successfully. Stock levels updated!", "success");
+      setCart([]);
+      setBillNumber("");
+      setSelectedSupplierId("");
+      loadData();
+    } catch (err: any) {
+      show(err.message, "error");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const openDetails = (pur: SupplierPurchase) => {
+    setSelectedPurchase(pur);
+    setDetailModal(true);
+  };
+
+  const filteredProducts = products.filter((p) =>
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.product_code.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1>Stock Purchases</h1>
+        <p className="text-slate-500 text-sm mt-1">Record purchases from suppliers to increase stock levels and log cost values</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left column: product picker */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="card shadow-sm space-y-4">
+            <h3>Add Items to Purchase Bill</h3>
+            <input
+              className="input"
+              type="text"
+              placeholder="Search product to buy..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+
+            {loading ? (
+              <div className="flex justify-center py-10"><Spinner size={6} /></div>
+            ) : (
+              <div className="max-h-[45vh] overflow-y-auto divide-y divide-border">
+                {filteredProducts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex justify-between items-center py-2.5 hover:bg-slate-50 px-2 rounded-md transition-colors cursor-pointer"
+                    onClick={() => addToCart(p)}
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-800">{p.name}</p>
+                      <p className="text-xs text-slate-400">Code: {p.product_code} | Current Stock: {p.quantity} {p.unit || "pcs"}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-xs text-slate-400">Current Cost: Rs. {Number(p.cost_price || 0).toFixed(2)}</span>
+                      <button className="btn-secondary btn-sm">Select</button>
+                    </div>
+                  </div>
+                ))}
+                {filteredProducts.length === 0 && (
+                  <p className="text-center py-6 text-slate-400 text-sm">No products found.</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* History of purchases table */}
+          <div className="card shadow-sm">
+            <h3 className="mb-4">Recent Stock Purchases Logs</h3>
+            {loading ? (
+              <div className="flex justify-center py-6"><Spinner size={6} /></div>
+            ) : (
+              <Table<SupplierPurchase & Record<string, unknown>>
+                columns={[
+                  {
+                    key: "purchase_date",
+                    header: "Date",
+                    render: (row) => new Date(row.purchase_date).toLocaleString()
+                  },
+                  {
+                    key: "supplier",
+                    header: "Supplier",
+                    render: (row) => row.supplier?.name || "Unknown"
+                  },
+                  { key: "bill_number", header: "Bill Number", render: (row) => row.bill_number || "-" },
+                  {
+                    key: "total_amount",
+                    header: "Total Cost",
+                    render: (row) => `Rs. ${Number(row.total_amount).toFixed(2)}`
+                  },
+                  {
+                    key: "actions",
+                    header: "Action",
+                    className: "text-right",
+                    render: (row) => (
+                      <button className="btn-secondary btn-sm" onClick={() => openDetails(row)}>
+                        View Details
+                      </button>
+                    )
+                  }
+                ]}
+                rows={purchases as unknown as (SupplierPurchase & Record<string, unknown>)[]}
+                keyField="id"
+                emptyMessage="No stock purchase logs found."
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Right column: purchase cart & vendor link */}
+        <div className="space-y-6">
+          <div className="card shadow-sm space-y-6">
+            <h3>Purchase Cart</h3>
+
+            <div className="space-y-4 max-h-[35vh] overflow-y-auto">
+              {cart.map((item) => (
+                <div key={item.product.id} className="flex justify-between items-start text-sm border-b border-slate-50 pb-2">
+                  <div className="flex-1 min-w-0 pr-2">
+                    <p className="font-semibold text-slate-800 truncate">{item.product.name}</p>
+                    <div className="flex items-center gap-1 mt-1">
+                      <span className="text-xs text-slate-400">Unit Cost (Rs.):</span>
+                      <input
+                        className="input w-24 py-0.5 px-1.5 text-xs text-left"
+                        type="number"
+                        step="0.01"
+                        value={item.unitCost}
+                        onChange={(e) => updateCost(item.product.id, parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      className="input w-16 text-center py-1 px-2"
+                      type="number"
+                      value={item.quantity}
+                      onChange={(e) => updateQuantity(item.product.id, parseInt(e.target.value) || 0)}
+                    />
+                    <button
+                      className="text-red-500 hover:text-red-700 font-bold"
+                      onClick={() => removeFromCart(item.product.id)}
+                    >
+                      &times;
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {cart.length === 0 && (
+                <p className="text-center py-10 text-slate-400 text-sm">Cart is empty. Select products to buy.</p>
+              )}
+            </div>
+
+            <div className="border-t border-border pt-4 space-y-4">
+              <div>
+                <label className="label">Select Supplier *</label>
+                <select
+                  className="input"
+                  value={selectedSupplierId}
+                  onChange={(e) => setSelectedSupplierId(e.target.value)}
+                  required
+                >
+                  <option value="">-- Choose Supplier --</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="label">Supplier Bill Number</label>
+                <input
+                  className="input"
+                  type="text"
+                  placeholder="e.g. BILL-9921"
+                  value={billNumber}
+                  onChange={(e) => setBillNumber(e.target.value)}
+                />
+              </div>
+
+              <div className="border-t border-border pt-4 flex justify-between items-center text-slate-800 font-semibold">
+                <span>Total Bill Cost:</span>
+                <span className="text-xl font-bold text-slate-900">Rs. {subtotal.toFixed(2)}</span>
+              </div>
+
+              <button
+                className="btn-primary w-full py-3"
+                disabled={checkoutLoading || cart.length === 0}
+                onClick={handleCheckout}
+              >
+                {checkoutLoading ? "Processing..." : "Complete Stock Purchase"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Details Modal */}
+      <Modal open={detailModal} onClose={() => setDetailModal(false)} title="Stock Purchase Bill Details">
+        {selectedPurchase && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-4 border-b border-border pb-4">
+              <div>
+                <p className="text-xs text-slate-400 uppercase font-semibold">Supplier Vendor</p>
+                <p className="text-sm font-semibold text-slate-800">{selectedPurchase.supplier?.name || "Unknown Vendor"}</p>
+                <p className="text-xs text-slate-500 mt-1">{selectedPurchase.supplier?.contact_person}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400 uppercase font-semibold">Purchase details</p>
+                <p className="text-xs text-slate-600">Bill Number: <strong>{selectedPurchase.bill_number || "-"}</strong></p>
+                <p className="text-xs text-slate-600">Date: <strong>{new Date(selectedPurchase.purchase_date).toLocaleString()}</strong></p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="font-semibold text-slate-700 text-sm">Line Items Purchased</h4>
+              <Table<any>
+                columns={[
+                  { key: "product_name", header: "Product" },
+                  { key: "quantity", header: "Quantity Bought" },
+                  {
+                    key: "unit_cost",
+                    header: "Unit Cost",
+                    render: (row) => `Rs. ${Number(row.unit_cost).toFixed(2)}`
+                  },
+                  {
+                    key: "line_total",
+                    header: "Total Cost",
+                    render: (row) => `Rs. ${Number(row.line_total).toFixed(2)}`
+                  }
+                ]}
+                rows={selectedPurchase.line_items}
+                keyField="id"
+                emptyMessage="No items found."
+              />
+            </div>
+
+            <div className="border-t border-border pt-4 flex justify-between items-center text-slate-800 font-semibold">
+              <span>Total Bill Amount:</span>
+              <span className="text-xl font-bold text-slate-900">Rs. {Number(selectedPurchase.total_amount).toFixed(2)}</span>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button className="btn-secondary" type="button" onClick={() => setDetailModal(false)}>Close</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {toast && <Toast message={toast.message} type={toast.type} onDismiss={dismiss} />}
+    </div>
+  );
+}
