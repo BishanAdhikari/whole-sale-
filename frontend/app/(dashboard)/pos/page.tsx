@@ -9,6 +9,7 @@ import { Product, Customer } from "@/lib/types";
 interface CartItem {
   product: Product;
   quantity: number;
+  customPrice?: number;
 }
 
 export default function POSPage() {
@@ -88,12 +89,20 @@ export default function POSPage() {
     );
   };
 
+  const updatePrice = (productId: string, price: number) => {
+    setCart(
+      cart.map((i) =>
+        i.product.id === productId ? { ...i, customPrice: price } : i
+      )
+    );
+  };
+
   const removeFromCart = (productId: string) => {
     setCart(cart.filter((item) => item.product.id !== productId));
   };
 
   // Calculations
-  const subtotal = cart.reduce((sum, item) => sum + item.product.selling_price * item.quantity, 0);
+  const subtotal = cart.reduce((sum, item) => sum + (item.customPrice !== undefined ? item.customPrice : item.product.selling_price) * item.quantity, 0);
   const discountVal = parseFloat(discount) || 0;
   const total = Math.max(0, subtotal - discountVal);
 
@@ -111,7 +120,8 @@ export default function POSPage() {
         payment_method: paymentMethod,
         line_items: cart.map((item) => ({
           product_id: item.product.id,
-          quantity: item.quantity
+          quantity: item.quantity,
+          unit_price: item.customPrice !== undefined ? item.customPrice : item.product.selling_price
         }))
       });
 
@@ -194,7 +204,16 @@ export default function POSPage() {
                 <div key={item.product.id} className="flex justify-between items-start text-sm">
                   <div className="flex-1 min-w-0 pr-2">
                     <p className="font-semibold text-slate-800 truncate">{item.product.name}</p>
-                    <p className="text-xs text-slate-400">Rs. {Number(item.product.selling_price).toFixed(2)}</p>
+                    <div className="flex items-center gap-1 mt-1">
+                      <span className="text-xs text-slate-400">Price (Rs.):</span>
+                      <input
+                        className="input w-24 py-0.5 px-1.5 text-xs text-left"
+                        type="number"
+                        step="0.01"
+                        value={item.customPrice !== undefined ? item.customPrice : item.product.selling_price}
+                        onChange={(e) => updatePrice(item.product.id, parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <input

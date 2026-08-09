@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 class SaleItemCreate(BaseModel):
     product_id: uuid.UUID
     quantity: int = Field(gt=0, description="Quantity must be greater than zero")
+    unit_price: Optional[Decimal] = Field(default=None, ge=0)
 
 
 class SaleCreate(BaseModel):

@@ -55,7 +55,7 @@ def checkout_sale(db: Session, sale_in: SaleCreate, created_by: uuid.UUID) -> Sa
                 detail=f"Insufficient stock. Only {product.quantity} units available for '{product.name}'."
             )
 
-        unit_price = product.selling_price
+        unit_price = item_in.unit_price if item_in.unit_price is not None else product.selling_price
         line_total = unit_price * item_in.quantity
         running_subtotal += line_total
 
