@@ -94,6 +94,17 @@ export default function SuppliersPage() {
     setEditModal(true);
   };
 
+  const handleDelete = async (supplierId: string) => {
+    if (!confirm("Are you sure you want to delete this supplier?")) return;
+    try {
+      await api.delete(`/suppliers/${supplierId}`);
+      show("Supplier deleted successfully", "success");
+      loadSuppliers();
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -132,12 +143,20 @@ export default function SuppliersPage() {
               header: "Actions",
               className: "text-right",
               render: (row) => (
-                <button
-                  className="btn-secondary btn-sm"
-                  onClick={() => openEdit(row)}
-                >
-                  Edit Details
-                </button>
+                <div className="flex gap-2 justify-end">
+                  <button
+                    className="btn-secondary btn-sm"
+                    onClick={() => openEdit(row)}
+                  >
+                    Edit Details
+                  </button>
+                  <button
+                    className="btn-danger btn-sm"
+                    onClick={() => handleDelete(row.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
               )
             }
           ]}

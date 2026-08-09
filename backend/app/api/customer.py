@@ -84,3 +84,17 @@ def get_customer_purchase_history(
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     return get_sales(db, limit=limit, offset=offset, customer_id=customer_id)
+
+
+@router.delete("/{customer_id}", status_code=204)
+def delete_customer(
+    customer_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    customer = get_customer_by_id(db, customer_id)
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    customer.is_active = False
+    db.commit()
+

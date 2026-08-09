@@ -62,6 +62,42 @@ def list_supplier_purchases(
     offset: int = Query(0, ge=0),
     supplier_id: Optional[uuid.UUID] = Query(None),
     db: Session = Depends(get_db),
+    return get_supplier_purchases(db, limit=limit, offset=offset, supplier_id=supplier_id)
+
+
+@router.delete("/{supplier_id}", status_code=204)
+def delete_supplier(
+    supplier_id: uuid.UUID,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    return get_supplier_purchases(db, limit=limit, offset=offset, supplier_id=supplier_id)
+    supplier = get_supplier_by_id(db, supplier_id)
+    if not supplier:
+        raise HTTPException(status_code=404, detail="Supplier not found")
+    supplier.is_active = False
+    db.commit()
+
+
+@router.delete("/purchases/{purchase_id}", status_code=204)
+def delete_purchase(
+    purchase_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.models.supplier import SupplierPurchase
+    from app.models.product import Product
+    
+    purchase = db.query(SupplierPurchase).filter(SupplierPurchase.id == purchase_id).first()
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase log not found")
+        
+    # Revert stock additions
+    for item in purchase.line_items:
+        if item.product_id:
+            product = db.query(Product).filter(Product.id == item.product_id).first()
+            if product:
+                product.quantity = max(0, product.quantity - item.quantity)
+                
+    db.delete(purchase)
+    db.commit()
+

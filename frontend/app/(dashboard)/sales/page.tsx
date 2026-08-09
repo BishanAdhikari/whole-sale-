@@ -17,7 +17,8 @@ export default function SalesHistoryPage() {
   const [detailModal, setDetailModal] = useState(false);
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
 
-  useEffect(() => {
+  const loadSales = () => {
+    setLoading(true);
     Promise.all([
       api.get<Sale[]>("/sales"),
       api.get<Customer[]>("/customers")
@@ -28,6 +29,10 @@ export default function SalesHistoryPage() {
       })
       .catch((err) => show(err.message, "error"))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadSales();
   }, []); // eslint-disable-line
 
   const getCustomerName = (customerId?: string) => {
@@ -39,6 +44,17 @@ export default function SalesHistoryPage() {
   const openDetails = (sale: Sale) => {
     setSelectedSale(sale);
     setDetailModal(true);
+  };
+
+  const handleDelete = async (saleId: string) => {
+    if (!confirm("Are you sure you want to delete this sale? This will restore the sold quantities back into stock!")) return;
+    try {
+      await api.delete(`/sales/${saleId}`);
+      show("Sale deleted and stock levels restored successfully", "success");
+      loadSales();
+    } catch (err: any) {
+      show(err.message, "error");
+    }
   };
 
   return (
@@ -76,18 +92,23 @@ export default function SalesHistoryPage() {
             },
             {
               key: "actions",
-              header: "Details",
+              header: "Actions",
               className: "text-right",
               render: (row) => (
-                <button 
-                  className="btn-secondary btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDetails(row);
-                  }}
-                >
-                  View Details
-                </button>
+                <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+                  <button 
+                    className="btn-secondary btn-sm"
+                    onClick={() => openDetails(row)}
+                  >
+                    View Details
+                  </button>
+                  <button 
+                    className="btn-danger btn-sm"
+                    onClick={() => handleDelete(row.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
               )
             }
           ]}

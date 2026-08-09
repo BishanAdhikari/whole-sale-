@@ -87,6 +87,18 @@ export default function CustomersPage() {
     setEditModal(true);
   };
 
+  const handleDelete = async (e: React.MouseEvent, customerId: string) => {
+    e.stopPropagation();
+    if (!confirm("Are you sure you want to delete this customer?")) return;
+    try {
+      await api.delete(`/customers/${customerId}`);
+      show("Customer profile deleted successfully", "success");
+      loadCustomers();
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -140,6 +152,12 @@ export default function CustomersPage() {
                     onClick={(e) => openEdit(e, row)}
                   >
                     Edit
+                  </button>
+                  <button 
+                    className="btn-danger btn-sm"
+                    onClick={(e) => handleDelete(e, row.id)}
+                  >
+                    Delete
                   </button>
                 </div>
               )

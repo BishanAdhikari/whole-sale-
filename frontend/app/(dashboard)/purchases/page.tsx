@@ -132,6 +132,17 @@ export default function PurchasesPage() {
     setDetailModal(true);
   };
 
+  const handleDelete = async (purchaseId: string) => {
+    if (!confirm("Are you sure you want to delete this purchase log? This will subtract the purchased quantities from your stock levels!")) return;
+    try {
+      await api.delete(`/suppliers/purchases/${purchaseId}`);
+      show("Stock purchase log deleted and stock levels restored successfully", "success");
+      loadData();
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
+
   const filteredProducts = products.filter((p) =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.product_code.toLowerCase().includes(searchQuery.toLowerCase())
@@ -213,9 +224,14 @@ export default function PurchasesPage() {
                     header: "Action",
                     className: "text-right",
                     render: (row) => (
-                      <button className="btn-secondary btn-sm" onClick={() => openDetails(row)}>
-                        View Details
-                      </button>
+                      <div className="flex gap-2 justify-end">
+                        <button className="btn-secondary btn-sm" onClick={() => openDetails(row)}>
+                          View Details
+                        </button>
+                        <button className="btn-danger btn-sm" onClick={() => handleDelete(row.id)}>
+                          Delete
+                        </button>
+                      </div>
                     )
                   }
                 ]}
