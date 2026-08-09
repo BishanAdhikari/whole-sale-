@@ -62,6 +62,8 @@ def list_supplier_purchases(
     offset: int = Query(0, ge=0),
     supplier_id: Optional[uuid.UUID] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
     return get_supplier_purchases(db, limit=limit, offset=offset, supplier_id=supplier_id)
 
 
