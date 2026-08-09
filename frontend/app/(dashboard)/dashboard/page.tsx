@@ -13,6 +13,8 @@ interface DashboardSummary {
   month_profit: number;
   year_revenue: number;
   year_profit: number;
+  total_stock_value_cost: number;
+  total_stock_value_selling: number;
   total_products: number;
   low_stock_products_count: number;
   out_of_stock_products_count: number;
@@ -52,23 +54,44 @@ export default function DashboardPage() {
         <p className="text-slate-500 text-sm mt-1">Real-time statistics for R.B Adhikari Stores</p>
       </div>
 
-      {/* Financial Earnings Overview */}
+      {/* Financial Summary section */}
       <h3 className="text-slate-700 font-semibold mb-[-1rem]">Financial Summary</h3>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="card shadow-sm border-l-4 border-emerald-500">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Earnings (Profit)</p>
-          <p className="text-3xl font-bold text-emerald-600 mt-2">Rs. {summary?.today_profit.toLocaleString()}</p>
-          <p className="text-xs text-slate-400 mt-1">Revenue: Rs. {summary?.today_revenue.toLocaleString()}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        {/* Today Card */}
+        <div className="card shadow-sm border-l-4 border-emerald-500 flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Summary</p>
+            <p className="text-2xl font-bold text-emerald-600 mt-2">Profit: Rs. {summary?.today_profit.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.today_revenue.toLocaleString()}</p>
+          </div>
         </div>
-        <div className="card shadow-sm border-l-4 border-blue-500">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Month's Earnings (Profit)</p>
-          <p className="text-3xl font-bold text-blue-600 mt-2">Rs. {summary?.month_profit.toLocaleString()}</p>
-          <p className="text-xs text-slate-400 mt-1">Revenue: Rs. {summary?.month_revenue.toLocaleString()}</p>
+
+        {/* Month Card */}
+        <div className="card shadow-sm border-l-4 border-blue-500 flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Month's Summary</p>
+            <p className="text-2xl font-bold text-blue-600 mt-2">Profit: Rs. {summary?.month_profit.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.month_revenue.toLocaleString()}</p>
+          </div>
         </div>
-        <div className="card shadow-sm border-l-4 border-violet-500">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Year's Earnings (Profit)</p>
-          <p className="text-3xl font-bold text-violet-600 mt-2">Rs. {summary?.year_profit.toLocaleString()}</p>
-          <p className="text-xs text-slate-400 mt-1">Revenue: Rs. {summary?.year_revenue.toLocaleString()}</p>
+
+        {/* Year Card */}
+        <div className="card shadow-sm border-l-4 border-violet-500 flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Year's Summary</p>
+            <p className="text-2xl font-bold text-violet-600 mt-2">Profit: Rs. {summary?.year_profit.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.year_revenue.toLocaleString()}</p>
+          </div>
+        </div>
+
+        {/* Whole Stock Price Card */}
+        <div className="card shadow-sm border-l-4 border-amber-500 flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Whole Stock Valuation</p>
+            <p className="text-2xl font-bold text-amber-600 mt-2">At Cost: Rs. {summary?.total_stock_value_cost.toLocaleString()}</p>
+            <p className="text-sm font-semibold text-slate-600 mt-1">At Retail: Rs. {summary?.total_stock_value_selling.toLocaleString()}</p>
+          </div>
         </div>
       </div>
 

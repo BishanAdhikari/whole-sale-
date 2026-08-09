@@ -45,8 +45,11 @@ def get_dashboard_summary(
     year_sales = db.query(Sale).filter(Sale.created_at >= year_start).all()
     year_revenue, year_profit = compute_sales_stats(year_sales)
 
-    # Total products
-    total_products = db.query(Product).filter(Product.is_active == True).count()
+    # Products & Stock Value
+    products = db.query(Product).filter(Product.is_active == True).all()
+    total_products = len(products)
+    total_stock_value_cost = sum(float(p.cost_price if p.cost_price is not None else 0) * p.quantity for p in products)
+    total_stock_value_selling = sum(float(p.selling_price) * p.quantity for p in products)
 
     # Low stock
     low_stock = db.query(Product).filter(
@@ -72,6 +75,8 @@ def get_dashboard_summary(
         "month_profit": month_profit,
         "year_revenue": year_revenue,
         "year_profit": year_profit,
+        "total_stock_value_cost": total_stock_value_cost,
+        "total_stock_value_selling": total_stock_value_selling,
         "total_products": total_products,
         "low_stock_products_count": low_stock,
         "out_of_stock_products_count": out_of_stock,
