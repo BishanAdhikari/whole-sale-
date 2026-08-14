@@ -12,6 +12,7 @@ export default function SalesHistoryPage() {
   const [sales, setSales] = useState<Sale[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   // Detail Modal state
   const [detailModal, setDetailModal] = useState(false);
@@ -67,11 +68,28 @@ export default function SalesHistoryPage() {
     }
   };
 
+  const filteredSales = sales.filter((s) => {
+    const customerName = getCustomerName(s.customer_id).toLowerCase();
+    const invoiceNo = s.invoice_number ? s.invoice_number.toLowerCase() : "";
+    const q = search.toLowerCase();
+    return customerName.includes(q) || invoiceNo.includes(q);
+  });
+
   return (
     <div className="space-y-6">
       <div>
         <h1>Sales History</h1>
         <p className="text-slate-500 text-sm mt-1">Review previous sales invoices and records</p>
+      </div>
+
+      <div className="w-full md:w-80">
+        <input
+          className="input"
+          type="text"
+          placeholder="Search by customer name..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       {loading ? (
@@ -145,7 +163,7 @@ export default function SalesHistoryPage() {
               )
             }
           ]}
-          rows={sales as unknown as (Sale & Record<string, unknown>)[]}
+          rows={filteredSales as unknown as (Sale & Record<string, unknown>)[]}
           keyField="id"
           onRowClick={openDetails}
           emptyMessage="No sales records registered yet."
