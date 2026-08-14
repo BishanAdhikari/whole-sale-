@@ -8,11 +8,14 @@ import { Product } from "@/lib/types";
 interface DashboardSummary {
   today_revenue: number;
   today_profit: number;
+  today_expenses: number;
   today_sales_count: number;
   month_revenue: number;
   month_profit: number;
+  month_expenses: number;
   year_revenue: number;
   year_profit: number;
+  year_expenses: number;
   total_stock_value_cost: number;
   total_stock_value_selling: number;
   total_products: number;
@@ -62,8 +65,13 @@ export default function DashboardPage() {
         <div className="card shadow-sm border-l-4 border-emerald-500 flex flex-col justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Summary</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-2">Profit: Rs. {summary?.today_profit.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.today_revenue.toLocaleString()}</p>
+            <p className={`text-2xl font-bold mt-2 ${Number(summary?.today_profit) >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+              Net Profit: Rs. {summary?.today_profit.toLocaleString()}
+            </p>
+            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+              <p>Revenue: Rs. {summary?.today_revenue.toLocaleString()}</p>
+              <p className="text-red-500">Expenses: Rs. {summary?.today_expenses.toLocaleString()}</p>
+            </div>
           </div>
         </div>
 
@@ -71,8 +79,13 @@ export default function DashboardPage() {
         <div className="card shadow-sm border-l-4 border-blue-500 flex flex-col justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Month's Summary</p>
-            <p className="text-2xl font-bold text-blue-600 mt-2">Profit: Rs. {summary?.month_profit.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.month_revenue.toLocaleString()}</p>
+            <p className={`text-2xl font-bold mt-2 ${Number(summary?.month_profit) >= 0 ? "text-blue-600" : "text-red-600"}`}>
+              Net Profit: Rs. {summary?.month_profit.toLocaleString()}
+            </p>
+            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+              <p>Revenue: Rs. {summary?.month_revenue.toLocaleString()}</p>
+              <p className="text-red-500">Expenses: Rs. {summary?.month_expenses.toLocaleString()}</p>
+            </div>
           </div>
         </div>
 
@@ -80,8 +93,13 @@ export default function DashboardPage() {
         <div className="card shadow-sm border-l-4 border-violet-500 flex flex-col justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Year's Summary</p>
-            <p className="text-2xl font-bold text-violet-600 mt-2">Profit: Rs. {summary?.year_profit.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-slate-600 mt-1">Revenue: Rs. {summary?.year_revenue.toLocaleString()}</p>
+            <p className={`text-2xl font-bold mt-2 ${Number(summary?.year_profit) >= 0 ? "text-violet-600" : "text-red-600"}`}>
+              Net Profit: Rs. {summary?.year_profit.toLocaleString()}
+            </p>
+            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+              <p>Revenue: Rs. {summary?.year_revenue.toLocaleString()}</p>
+              <p className="text-red-500">Expenses: Rs. {summary?.year_expenses.toLocaleString()}</p>
+            </div>
           </div>
         </div>
 

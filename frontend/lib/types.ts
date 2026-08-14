@@ -76,3 +76,11 @@ export interface SupplierPurchase {
   line_items: SupplierPurchaseItem[];
   supplier?: Supplier;
 }
+
+export interface Expense {
+  id: string;
+  reason: string;
+  amount: number;
+  expense_date: string;
+  created_at: string;
+}

@@ -6,6 +6,7 @@ from app.core.deps import get_current_user
 from app.models.sale import Sale
 from app.models.product import Product
 from app.models.customer import Customer
+from app.models.expense import Expense
 from app.models.user import User
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -45,6 +46,21 @@ def get_dashboard_summary(
     year_sales = db.query(Sale).filter(Sale.created_at >= year_start).all()
     year_revenue, year_profit = compute_sales_stats(year_sales)
 
+    # Query Expenses
+    today_expenses = db.query(Expense).filter(Expense.expense_date >= today_start).all()
+    today_expenses_total = sum(float(e.amount) for e in today_expenses)
+
+    month_expenses = db.query(Expense).filter(Expense.expense_date >= month_start).all()
+    month_expenses_total = sum(float(e.amount) for e in month_expenses)
+
+    year_expenses = db.query(Expense).filter(Expense.expense_date >= year_start).all()
+    year_expenses_total = sum(float(e.amount) for e in year_expenses)
+
+    # Deduct operating expenses from earnings
+    today_profit_net = today_profit - today_expenses_total
+    month_profit_net = month_profit - month_expenses_total
+    year_profit_net = year_profit - year_expenses_total
+
     # Products & Stock Value
     products = db.query(Product).filter(Product.is_active == True).all()
     total_products = len(products)
@@ -69,12 +85,15 @@ def get_dashboard_summary(
 
     return {
         "today_revenue": today_revenue,
-        "today_profit": today_profit,
+        "today_profit": today_profit_net,
+        "today_expenses": today_expenses_total,
         "today_sales_count": today_count,
         "month_revenue": month_revenue,
-        "month_profit": month_profit,
+        "month_profit": month_profit_net,
+        "month_expenses": month_expenses_total,
         "year_revenue": year_revenue,
-        "year_profit": year_profit,
+        "year_profit": year_profit_net,
+        "year_expenses": year_expenses_total,
         "total_stock_value_cost": total_stock_value_cost,
         "total_stock_value_selling": total_stock_value_selling,
         "total_products": total_products,
