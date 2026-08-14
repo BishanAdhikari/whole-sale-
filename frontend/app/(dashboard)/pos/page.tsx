@@ -118,6 +118,7 @@ export default function POSPage() {
         customer_id: selectedCustomerId || undefined,
         discount: discountVal,
         payment_method: paymentMethod,
+        payment_status: paymentMethod === "pending" ? "pending" : "paid",
         line_items: cart.map((item) => ({
           product_id: item.product.id,
           quantity: item.quantity,
@@ -274,6 +275,7 @@ export default function POSPage() {
                   <option value="cash">Cash</option>
                   <option value="qr">QR Code / Online</option>
                   <option value="card">Card</option>
+                  <option value="pending">Pending</option>
                 </select>
               </div>
 

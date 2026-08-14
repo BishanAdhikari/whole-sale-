@@ -57,6 +57,16 @@ export default function SalesHistoryPage() {
     }
   };
 
+  const handleMarkAsPaid = async (saleId: string) => {
+    try {
+      await api.put(`/sales/${saleId}/pay`);
+      show("Sale payment status updated to Paid", "success");
+      loadSales();
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -82,8 +92,23 @@ export default function SalesHistoryPage() {
             },
             { 
               key: "payment_method", 
-              header: "Payment Method",
-              render: (row) => <span className="uppercase font-semibold text-xs text-slate-500">{row.payment_method || "cash"}</span>
+              header: "Payment",
+              render: (row) => (
+                <div className="flex flex-col gap-1 items-start">
+                  <span className="uppercase font-semibold text-xs text-slate-500">
+                    {row.payment_method || "cash"}
+                  </span>
+                  {row.payment_status === "pending" ? (
+                    <span className="text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 rounded px-1.5 py-0.5">
+                      Pending
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded px-1.5 py-0.5">
+                      Paid
+                    </span>
+                  )}
+                </div>
+              )
             },
             { 
               key: "total", 
@@ -96,6 +121,14 @@ export default function SalesHistoryPage() {
               className: "text-right",
               render: (row) => (
                 <div className="flex gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+                  {row.payment_status === "pending" && (
+                    <button 
+                      className="btn-primary btn-sm bg-emerald-600 hover:bg-emerald-700 text-white"
+                      onClick={() => handleMarkAsPaid(row.id)}
+                    >
+                      Mark Paid
+                    </button>
+                  )}
                   <button 
                     className="btn-secondary btn-sm"
                     onClick={() => openDetails(row)}
@@ -138,9 +171,26 @@ export default function SalesHistoryPage() {
               </div>
               <div>
                 <p className="text-slate-400 text-xs">Payment Status</p>
-                <p className="font-semibold text-emerald-600 uppercase">{selectedSale.payment_status}</p>
+                <p className={`font-semibold uppercase ${selectedSale.payment_status === "pending" ? "text-red-600" : "text-emerald-600"}`}>
+                  {selectedSale.payment_status}
+                </p>
               </div>
             </div>
+
+            {selectedSale.payment_status === "pending" && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex justify-between items-center text-amber-800 text-sm">
+                <span>This bill payment is currently pending/credit. Has the customer paid now?</span>
+                <button
+                  className="btn-primary btn-sm bg-emerald-600 hover:bg-emerald-700 text-white"
+                  onClick={() => {
+                    handleMarkAsPaid(selectedSale.id);
+                    setDetailModal(false);
+                  }}
+                >
+                  Mark as Paid
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3">
               <p className="font-semibold text-xs text-slate-400 uppercase tracking-wider">Line Items</p>
