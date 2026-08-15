@@ -68,3 +68,19 @@ def delete_sale(
     db.delete(sale)
     db.commit()
 
+
+@router.put("/{sale_id}/pay", response_model=SaleOut)
+def mark_sale_as_paid(
+    sale_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    sale = get_sale_by_id(db, sale_id)
+    if not sale:
+        raise HTTPException(status_code=404, detail="Sale not found")
+    sale.payment_status = "paid"
+    db.commit()
+    db.refresh(sale)
+    return sale
+
+
