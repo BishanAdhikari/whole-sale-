@@ -29,6 +29,7 @@ export interface SaleItem {
   sku?: string;
   quantity: number;
   unit_price: number;
+  cost_price?: number;
   line_total: number;
 }
 

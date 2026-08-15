@@ -75,6 +75,16 @@ export default function SalesHistoryPage() {
     return customerName.includes(q) || invoiceNo.includes(q);
   });
 
+  const calculateBillProfit = (sale: Sale) => {
+    const totalCost = sale.line_items.reduce((sum, item) => {
+      const cost = item.cost_price !== null && item.cost_price !== undefined 
+        ? Number(item.cost_price) 
+        : Number(item.unit_price);
+      return sum + (cost * item.quantity);
+    }, 0);
+    return Number(sale.total) - totalCost;
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -241,6 +251,10 @@ export default function SalesHistoryPage() {
               <div className="flex justify-between w-64 text-base font-bold text-slate-900 border-t border-border pt-1.5">
                 <span>Grand Total:</span>
                 <span>Rs. {Number(selectedSale.total).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between w-64 text-base font-bold text-emerald-600 border-t border-dashed border-emerald-200 pt-1.5">
+                <span>Profit from this Bill:</span>
+                <span>Rs. {calculateBillProfit(selectedSale).toFixed(2)}</span>
               </div>
             </div>
 
