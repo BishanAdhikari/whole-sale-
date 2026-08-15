@@ -60,7 +60,7 @@ export default function SalesHistoryPage() {
 
   const handleMarkAsPaid = async (saleId: string) => {
     try {
-      await api.put(`/sales/${saleId}/pay`);
+      await api.put(`/sales/${saleId}/pay`, {});
       show("Sale payment status updated to Paid", "success");
       loadSales();
     } catch (err: any) {
