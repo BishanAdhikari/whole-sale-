@@ -39,7 +39,7 @@ export default function InventoryPage() {
 
   const loadProducts = () => {
     setLoading(true);
-    let path = `/products?q=${encodeURIComponent(search)}`;
+    let path = `/products?q=${encodeURIComponent(search)}&limit=1000`;
     if (filter === "low") path += "&low_stock_only=true";
     if (filter === "out") path += "&out_of_stock_only=true";
 

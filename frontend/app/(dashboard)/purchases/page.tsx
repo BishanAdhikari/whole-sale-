@@ -35,7 +35,7 @@ export default function PurchasesPage() {
   const loadData = () => {
     setLoading(true);
     Promise.all([
-      api.get<Product[]>("/products"),
+      api.get<Product[]>("/products?limit=1000"),
       api.get<Supplier[]>("/suppliers"),
       api.get<SupplierPurchase[]>("/suppliers/purchases")
     ])

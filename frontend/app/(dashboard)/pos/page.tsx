@@ -28,7 +28,7 @@ export default function POSPage() {
 
   useEffect(() => {
     Promise.all([
-      api.get<Product[]>("/products"),
+      api.get<Product[]>("/products?limit=1000"),
       api.get<Customer[]>("/customers")
     ])
       .then(([p, c]) => {
@@ -132,7 +132,7 @@ export default function POSPage() {
       setSelectedCustomerId("");
       
       // Reload products list to get updated stock quantities
-      const p = await api.get<Product[]>("/products");
+      const p = await api.get<Product[]>("/products?limit=1000");
       setProducts(p);
     } catch (err: any) {
       show(err.message, "error");

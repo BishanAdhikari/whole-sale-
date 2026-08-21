@@ -14,7 +14,7 @@ def get_product_by_code(db: Session, product_code: str) -> Product | None:
 
 def get_products(
     db: Session,
-    limit: int = 50,
+    limit: int = 1000,
     offset: int = 0,
     low_stock_only: bool = False,
     out_of_stock_only: bool = False,

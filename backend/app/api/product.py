@@ -30,7 +30,7 @@ def add_product(
 
 @router.get("/", response_model=list[ProductOut])
 def list_products(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(1000, ge=1, le=10000),
     offset: int = Query(0, ge=0),
     low_stock_only: bool = False,
     out_of_stock_only: bool = False,
