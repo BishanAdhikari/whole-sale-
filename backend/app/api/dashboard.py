@@ -3,10 +3,12 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from sqlalchemy import func
 from app.models.sale import Sale
 from app.models.product import Product
 from app.models.customer import Customer
 from app.models.expense import Expense
+from app.models.supplier import SupplierPurchase
 from app.models.user import User
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -61,11 +63,20 @@ def get_dashboard_summary(
     month_profit_net = month_profit - month_expenses_total
     year_profit_net = year_profit - year_expenses_total
 
-    # Products & Stock Value
+    # Products & Stock Value (Total Purchases minus Sales Cost)
     products = db.query(Product).filter(Product.is_active == True).all()
     total_products = len(products)
-    total_stock_value_cost = sum(float(p.cost_price if p.cost_price is not None else 0) * p.quantity for p in products)
-    total_stock_value_selling = sum(float(p.selling_price) * p.quantity for p in products)
+    
+    total_purchases_cost = db.query(func.sum(SupplierPurchase.total_amount)).scalar() or 0
+    all_sales = db.query(Sale).all()
+    total_sales_cost = 0
+    for s in all_sales:
+        for item in s.line_items:
+            cost = item.cost_price if item.cost_price is not None else item.unit_price
+            total_sales_cost += float(cost) * item.quantity
+
+    total_stock_value_cost = max(0.0, float(total_purchases_cost) - total_sales_cost)
+    total_stock_value_selling = total_stock_value_cost / 0.7
 
     # Low stock
     low_stock = db.query(Product).filter(
