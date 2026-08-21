@@ -41,6 +41,8 @@ export default function PurchasesPage() {
   const [newProdUnit, setNewProdUnit] = useState("pcs");
   const [newProdThreshold, setNewProdThreshold] = useState("5");
 
+  const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
+
   const loadData = () => {
     setLoading(true);
     Promise.all([
@@ -96,6 +98,32 @@ export default function PurchasesPage() {
     }
   };
 
+  const handleStartEdit = (purchase: SupplierPurchase) => {
+    setEditingPurchaseId(purchase.id);
+    setSelectedSupplierId(purchase.supplier_id || "");
+    setBillNumber(purchase.bill_number || "");
+    
+    const cartItems: PurchaseCartItem[] = purchase.line_items.map((item) => {
+      const prod = products.find((p) => p.id === item.product_id) || {
+        id: item.product_id || "",
+        name: item.product_name,
+        product_code: "",
+        selling_price: 0,
+        quantity: 0,
+        reorder_threshold: 5,
+        is_active: true,
+        created_at: ""
+      };
+      return {
+        product: prod as Product,
+        quantity: item.quantity,
+        unitCost: Number(item.unit_cost)
+      };
+    });
+    setCart(cartItems);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const addToCart = (product: Product) => {
     const existing = cart.find((item) => item.product.id === product.id);
     if (existing) {
@@ -149,7 +177,7 @@ export default function PurchasesPage() {
 
     setCheckoutLoading(true);
     try {
-      await api.post("/suppliers/purchases", {
+      const payload = {
         supplier_id: selectedSupplierId,
         bill_number: billNumber || undefined,
         line_items: cart.map((item) => ({
@@ -157,9 +185,17 @@ export default function PurchasesPage() {
           quantity: item.quantity,
           unit_cost: item.unitCost
         }))
-      });
+      };
 
-      show("Stock purchase registered successfully. Stock levels updated!", "success");
+      if (editingPurchaseId) {
+        await api.put(`/suppliers/purchases/${editingPurchaseId}`, payload);
+        show("Stock purchase log updated successfully!", "success");
+        setEditingPurchaseId(null);
+      } else {
+        await api.post("/suppliers/purchases", payload);
+        show("Stock purchase registered successfully. Stock levels updated!", "success");
+      }
+
       setCart([]);
       setBillNumber("");
       setSelectedSupplierId("");
@@ -274,6 +310,9 @@ export default function PurchasesPage() {
                     className: "text-right",
                     render: (row) => (
                       <div className="flex gap-2 justify-end">
+                        <button className="btn-secondary btn-sm" onClick={() => handleStartEdit(row)}>
+                          Edit
+                        </button>
                         <button className="btn-secondary btn-sm" onClick={() => openDetails(row)}>
                           View Details
                         </button>
@@ -366,12 +405,34 @@ export default function PurchasesPage() {
                 <span className="text-xl font-bold text-slate-900">Rs. {subtotal.toFixed(2)}</span>
               </div>
 
+              {editingPurchaseId && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-amber-800 text-xs flex justify-between items-center mb-2">
+                  <span>Currently editing a purchase bill log.</span>
+                  <button 
+                    className="underline font-bold text-amber-950" 
+                    type="button" 
+                    onClick={() => {
+                      setEditingPurchaseId(null);
+                      setCart([]);
+                      setBillNumber("");
+                      setSelectedSupplierId("");
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                </div>
+              )}
+
               <button
-                className="btn-primary w-full py-3"
+                className={`w-full py-3 ${editingPurchaseId ? "btn-secondary bg-amber-600 hover:bg-amber-700 text-white" : "btn-primary"}`}
                 disabled={checkoutLoading || cart.length === 0}
                 onClick={handleCheckout}
               >
-                {checkoutLoading ? "Processing..." : "Complete Stock Purchase"}
+                {checkoutLoading 
+                  ? "Processing..." 
+                  : editingPurchaseId 
+                    ? "Save Edited Purchase" 
+                    : "Complete Stock Purchase"}
               </button>
             </div>
           </div>

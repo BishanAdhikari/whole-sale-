@@ -103,3 +103,21 @@ def delete_purchase(
     db.delete(purchase)
     db.commit()
 
+
+@router.put("/purchases/{purchase_id}", response_model=SupplierPurchaseOut)
+def edit_supplier_purchase(
+    purchase_id: uuid.UUID,
+    purchase_in: SupplierPurchaseCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.models.supplier import SupplierPurchase
+    from app.crud.supplier import update_supplier_purchase
+    
+    purchase = db.query(SupplierPurchase).filter(SupplierPurchase.id == purchase_id).first()
+    if not purchase:
+        raise HTTPException(status_code=404, detail="Purchase log not found")
+        
+    return update_supplier_purchase(db, purchase, purchase_in)
+
+
