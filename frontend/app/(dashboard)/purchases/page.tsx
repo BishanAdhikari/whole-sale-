@@ -32,6 +32,15 @@ export default function PurchasesPage() {
   const [detailModal, setDetailModal] = useState(false);
   const [selectedPurchase, setSelectedPurchase] = useState<SupplierPurchase | null>(null);
 
+  // Quick Add Product state
+  const [newProductModal, setNewProductModal] = useState(false);
+  const [newProdName, setNewProdName] = useState("");
+  const [newProdCode, setNewProdCode] = useState("");
+  const [newProdSku, setNewProdSku] = useState("");
+  const [newProdSellingPrice, setNewProdSellingPrice] = useState("");
+  const [newProdUnit, setNewProdUnit] = useState("pcs");
+  const [newProdThreshold, setNewProdThreshold] = useState("5");
+
   const loadData = () => {
     setLoading(true);
     Promise.all([
@@ -51,6 +60,41 @@ export default function PurchasesPage() {
   useEffect(() => {
     loadData();
   }, []); // eslint-disable-line
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newProdName) return;
+    try {
+      const created = await api.post<Product>("/products/", {
+        name: newProdName,
+        product_code: newProdCode || undefined,
+        sku: newProdSku || undefined,
+        selling_price: newProdSellingPrice ? parseFloat(newProdSellingPrice) : undefined,
+        cost_price: undefined,
+        quantity: 0,
+        reorder_threshold: parseInt(newProdThreshold) || 5,
+        unit: newProdUnit || "pcs"
+      });
+      show(`Product '${created.name}' created in inventory successfully!`, "success");
+      
+      setNewProductModal(false);
+      setNewProdName("");
+      setNewProdCode("");
+      setNewProdSku("");
+      setNewProdSellingPrice("");
+      setNewProdUnit("pcs");
+      setNewProdThreshold("5");
+
+      // Refresh list
+      const updatedProducts = await api.get<Product[]>("/products?limit=1000");
+      setProducts(updatedProducts);
+
+      // Add to purchase cart
+      addToCart(created);
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
 
   const addToCart = (product: Product) => {
     const existing = cart.find((item) => item.product.id === product.id);
@@ -160,13 +204,18 @@ export default function PurchasesPage() {
         <div className="lg:col-span-2 space-y-6">
           <div className="card shadow-sm space-y-4">
             <h3>Add Items to Purchase Bill</h3>
-            <input
-              className="input"
-              type="text"
-              placeholder="Search product to buy..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+            <div className="flex gap-4">
+              <input
+                className="input flex-1"
+                type="text"
+                placeholder="Search product to buy..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button className="btn-primary shrink-0" type="button" onClick={() => setNewProductModal(true)}>
+                + New Product
+              </button>
+            </div>
 
             {loading ? (
               <div className="flex justify-center py-10"><Spinner size={6} /></div>
@@ -379,6 +428,44 @@ export default function PurchasesPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Quick Add Product Modal */}
+      <Modal open={newProductModal} onClose={() => setNewProductModal(false)} title="Quick Create Product">
+        <form onSubmit={handleCreateProduct} className="space-y-4">
+          <div>
+            <label className="label">Product Name *</label>
+            <input className="input" type="text" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Product Code / Barcode (Optional)</label>
+              <input className="input" type="text" value={newProdCode} onChange={(e) => setNewProdCode(e.target.value)} placeholder="Auto-generated if empty" />
+            </div>
+            <div>
+              <label className="label">SKU (Optional)</label>
+              <input className="input" type="text" value={newProdSku} onChange={(e) => setNewProdSku(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Selling Price (Rs.) (Optional)</label>
+              <input className="input" type="number" step="0.01" value={newProdSellingPrice} onChange={(e) => setNewProdSellingPrice(e.target.value)} placeholder="0.00" />
+            </div>
+            <div>
+              <label className="label">Unit (e.g. box, meter, pcs)</label>
+              <input className="input" type="text" placeholder="pcs" value={newProdUnit} onChange={(e) => setNewProdUnit(e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="label">Reorder Threshold</label>
+            <input className="input" type="number" value={newProdThreshold} onChange={(e) => setNewProdThreshold(e.target.value)} required />
+          </div>
+          <div className="flex gap-3 justify-end pt-4">
+            <button className="btn-secondary" type="button" onClick={() => setNewProductModal(false)}>Cancel</button>
+            <button className="btn-primary" type="submit">Create & Add to Cart</button>
+          </div>
+        </form>
       </Modal>
 
       {toast && <Toast message={toast.message} type={toast.type} onDismiss={dismiss} />}
