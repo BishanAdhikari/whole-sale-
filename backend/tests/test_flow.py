@@ -17,6 +17,13 @@ from app.schemas.product import ProductCreate
 from app.schemas.customer import CustomerCreate
 from app.core.config import settings
 
+# Test database safety guard
+if "rb_adhikari_stores_db" in settings.DATABASE_URL:
+    raise RuntimeError(
+        "TEST ERROR: Running tests on 'rb_adhikari_stores_db' is forbidden to prevent data loss! "
+        "Please specify a test database instead (e.g. DATABASE_URL=postgresql://postgres@localhost/rb_adhikari_stores_test pytest)"
+    )
+
 # Test database session setup
 engine = create_engine(settings.DATABASE_URL)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
