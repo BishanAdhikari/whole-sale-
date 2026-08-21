@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Table } from "@/components/ui/Table";
 import { Toast, useToast } from "@/components/ui/Toast";
 import { Product, Customer } from "@/lib/types";
+import { Modal } from "@/components/ui/Modal";
 
 interface CartItem {
   product: Product;
@@ -26,6 +27,14 @@ export default function POSPage() {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
+  // Quick Add Customer state
+  const [customerModal, setCustomerModal] = useState(false);
+  const [newCustName, setNewCustName] = useState("");
+  const [newCustPhone, setNewCustPhone] = useState("");
+  const [newCustEmail, setNewCustEmail] = useState("");
+  const [newCustAddress, setNewCustAddress] = useState("");
+  const [newCustPanVat, setNewCustPanVat] = useState("");
+
   useEffect(() => {
     Promise.all([
       api.get<Product[]>("/products?limit=1000"),
@@ -43,6 +52,35 @@ export default function POSPage() {
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.product_code.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleCreateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCustName) return;
+    try {
+      const created = await api.post<Customer>("/customers/", {
+        full_name: newCustName,
+        phone: newCustPhone || undefined,
+        email: newCustEmail || undefined,
+        address: newCustAddress || undefined,
+        pan_vat: newCustPanVat || undefined
+      });
+      show(`Customer '${created.full_name}' registered successfully!`, "success");
+      
+      setCustomerModal(false);
+      setNewCustName("");
+      setNewCustPhone("");
+      setNewCustEmail("");
+      setNewCustAddress("");
+      setNewCustPanVat("");
+
+      const updatedCustomers = await api.get<Customer[]>("/customers");
+      setCustomers(updatedCustomers);
+
+      setSelectedCustomerId(created.id);
+    } catch (err: any) {
+      show(err.message, "error");
+    }
+  };
 
   const addToCart = (product: Product) => {
     if (product.quantity <= 0) {
@@ -241,18 +279,27 @@ export default function POSPage() {
             <div className="border-t border-border pt-4 space-y-4">
               <div>
                 <label className="label">Link Customer</label>
-                <select
-                  className="input"
-                  value={selectedCustomerId}
-                  onChange={(e) => setSelectedCustomerId(e.target.value)}
-                >
-                  <option value="">-- Walk-in Customer --</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.full_name} {c.phone ? `(${c.phone})` : ""}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <select
+                    className="input flex-1"
+                    value={selectedCustomerId}
+                    onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  >
+                    <option value="">-- Walk-in Customer --</option>
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.full_name} {c.phone ? `(${c.phone})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn-primary shrink-0 px-3 py-2 text-xs"
+                    type="button"
+                    onClick={() => setCustomerModal(true)}
+                  >
+                    + New
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -308,6 +355,40 @@ export default function POSPage() {
           </div>
         </div>
       </div>
+
+      {/* Quick Add Customer Modal */}
+      <Modal open={customerModal} onClose={() => setCustomerModal(false)} title="Quick Register Customer">
+        <form onSubmit={handleCreateCustomer} className="space-y-4">
+          <div>
+            <label className="label">Full Name *</label>
+            <input className="input" type="text" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Phone (Optional)</label>
+              <input className="input" type="text" value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Email (Optional)</label>
+              <input className="input" type="email" value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Address (Optional)</label>
+              <input className="input" type="text" value={newCustAddress} onChange={(e) => setNewCustAddress(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">PAN / VAT (Optional)</label>
+              <input className="input" type="text" value={newCustPanVat} onChange={(e) => setNewCustPanVat(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex gap-3 justify-end pt-4">
+            <button className="btn-secondary" type="button" onClick={() => setCustomerModal(false)}>Cancel</button>
+            <button className="btn-primary" type="submit">Register Customer</button>
+          </div>
+        </form>
+      </Modal>
 
       {toast && <Toast message={toast.message} type={toast.type} onDismiss={dismiss} />}
     </div>
