@@ -107,8 +107,8 @@ export default function DashboardPage() {
         <div className="card shadow-sm border-l-4 border-amber-500 flex flex-col justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Whole Stock Valuation</p>
-            <p className="text-2xl font-bold text-amber-600 mt-2">At Cost: Rs. {summary?.total_stock_value_cost.toLocaleString()}</p>
-            <p className="text-sm font-semibold text-slate-600 mt-1">At Retail: Rs. {summary?.total_stock_value_selling.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-amber-600 mt-2">At Cost: Rs. {Number(summary?.total_stock_value_cost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="text-sm font-semibold text-slate-600 mt-1">At Retail: Rs. {Number(summary?.total_stock_value_selling).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           </div>
         </div>
       </div>
