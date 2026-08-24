@@ -79,6 +79,7 @@ def mark_sale_as_paid(
     if not sale:
         raise HTTPException(status_code=404, detail="Sale not found")
     sale.payment_status = "paid"
+    sale.payment_method = "cash"
     db.commit()
     db.refresh(sale)
     return sale
