@@ -1,0 +1,26 @@
+id,full_name,phone,address,pan_vat,is_active,created_at
+be57ca79-50a7-4938-9e51-82e6947901bd,B.N Stores,,,,True,2026-08-22 15:01:19.268222+05:45
+df84263b-65de-4f2e-9400-117e3861655d,Gita Jiwan Stores,,,,True,2026-08-22 15:02:17.698201+05:45
+d80e4724-cb6d-442f-bf30-97e97638c6b3,Malla Emporium,,,,True,2026-08-22 15:02:50.964930+05:45
+9e18eeab-a4af-42d2-a2ee-a178651089fc,Sudesh Emporium,,,,True,2026-08-22 15:03:31.029190+05:45
+9dcf7336-6f2b-49be-be8f-78ac07fb9009,Dinesh Baral,,,,True,2026-08-22 15:04:47.896936+05:45
+041aaa8d-14a8-4364-ada4-6d99493b09ef,Photo Sansar,,,,True,2026-08-22 15:05:17.083593+05:45
+a5a7453b-ad78-4dc0-b4be-42881ebe7d2a,Srijala Button Shop,,,,True,2026-08-22 15:09:28.401158+05:45
+803a66a9-dd0d-4687-ab9d-6dad89ad8872,Mamata Button Shop,,,,True,2026-08-22 15:11:14.861275+05:45
+bfda4ce8-49d1-4ce4-a935-6b640f22569a,Shanti Adhikari,,,,True,2026-08-22 15:12:04.413696+05:45
+316db7d2-bbd0-43aa-96eb-728afba0ac7c,Basanta Adhikari,,,,True,2026-08-22 15:17:46.001988+05:45
+fc536742-149a-42c8-bd64-c739e72b3dbb,B Square Button Shop,,,,True,2026-08-22 15:20:00.844646+05:45
+10290e84-6b3e-4588-987d-f3b755955ae5,Binu Fancy,,,,True,2026-08-22 15:23:34.547383+05:45
+796b5632-2f98-49c2-be79-3313093bff1e,Bastola Button Shop,,,,True,2026-08-22 15:29:00.127696+05:45
+3ba52a94-cc2f-4a90-a8fe-2fa15faaccf2,Prakriti Stores,,Birauta,,True,2026-08-22 15:32:15.835711+05:45
+657c488b-9417-45ab-be20-90b2953cac62,Prabin Threads Stores,,,,True,2026-08-22 15:33:07.104667+05:45
+6cb9dd04-f8bf-484b-a1a2-273754e52a35,Purnima Pokhrel ,,Birauta,,True,2026-08-22 15:36:07.636372+05:45
+819fceb6-6793-4c97-a0d8-ab69dea87cce,R.D Button Shop,,,,True,2026-08-22 15:42:27.291460+05:45
+25627a1e-2d9c-49de-9581-ac30ee43ed34,Uma DD,,Sisuwa,,True,2026-08-22 15:46:44.839721+05:45
+65f0d315-5219-4b20-89ff-3f46885c5db7,Narayan Kusma,,,,True,2026-08-22 15:52:37.651905+05:45
+a457454d-aa1c-4e45-a858-9a8e1c276b42,Rajendra Vai,,Rambazar,,True,2026-08-22 15:59:49.708736+05:45
+861b10d0-021b-4f82-ae0a-d4b7bb44858b,Gopal,,,,True,2026-08-24 18:09:03.572526+05:45
+9185a487-c1fa-45a0-a8a7-d1c011471c8a,Rahul Emporium,,,,True,2026-08-24 18:11:32.954637+05:45
+fc3481fd-fca1-40d5-9a07-6a1e552b5d1b,Button Corner,,,,True,2026-08-24 18:14:43.008727+05:45
+69704634-33e0-4eec-8d31-33b3e5818026,Sauvagya Emporium,,,,True,2026-08-24 18:15:06.809917+05:45
+ae27fafe-07fd-47f8-aa64-8ac9b45bd5d0,Pardhan Batuk,,,,True,2026-08-24 18:21:24.367658+05:45

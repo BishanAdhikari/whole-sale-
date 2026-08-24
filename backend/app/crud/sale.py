@@ -19,7 +19,7 @@ def checkout_sale(db: Session, sale_in: SaleCreate, created_by: uuid.UUID) -> Sa
         customer_id=sale_in.customer_id,
         discount=sale_in.discount,
         payment_method=sale_in.payment_method,
-        payment_status="paid",
+        payment_status="pending" if sale_in.payment_method == "pending" else "paid",
         created_by=created_by,
         subtotal=Decimal("0"),
         total=Decimal("0")
