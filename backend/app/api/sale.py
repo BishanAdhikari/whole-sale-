@@ -24,7 +24,7 @@ def checkout(
 
 @router.get("/", response_model=list[SaleOut])
 def list_sales(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     customer_id: uuid.UUID = Query(None),
     db: Session = Depends(get_db),

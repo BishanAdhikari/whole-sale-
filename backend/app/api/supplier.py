@@ -25,7 +25,7 @@ def add_supplier(
 
 @router.get("/", response_model=list[SupplierOut])
 def list_suppliers(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     q: str = Query("", description="Search suppliers"),
     db: Session = Depends(get_db),
@@ -58,7 +58,7 @@ def add_supplier_purchase(
 
 @router.get("/purchases", response_model=list[SupplierPurchaseOut])
 def list_supplier_purchases(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     supplier_id: Optional[uuid.UUID] = Query(None),
     db: Session = Depends(get_db),

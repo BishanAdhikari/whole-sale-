@@ -21,7 +21,7 @@ def add_expense(
 
 @router.get("/", response_model=list[ExpenseOut])
 def list_expenses(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     q: str = Query("", description="Search by reason"),
     db: Session = Depends(get_db),

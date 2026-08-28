@@ -28,7 +28,7 @@ def add_customer(
 
 @router.get("/", response_model=list[CustomerOut])
 def list_customers(
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     q: str = Query("", description="Search by name or phone"),
     db: Session = Depends(get_db),
@@ -75,7 +75,7 @@ def edit_customer(
 @router.get("/{customer_id}/purchase-history", response_model=list[SaleOut])
 def get_customer_purchase_history(
     customer_id: uuid.UUID,
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100000, ge=1, le=1000000),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
