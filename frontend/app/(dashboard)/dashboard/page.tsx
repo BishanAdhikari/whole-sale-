@@ -6,6 +6,11 @@ import { Table } from "@/components/ui/Table";
 import { Product } from "@/lib/types";
 
 interface DashboardSummary {
+  is_filtered?: boolean;
+  filtered_revenue?: number;
+  filtered_profit?: number;
+  filtered_expenses?: number;
+  filtered_sales_count?: number;
   today_revenue: number;
   today_profit: number;
   today_expenses: number;
@@ -29,9 +34,19 @@ export default function DashboardPage() {
   const [lowStock, setLowStock] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // Date Filter States
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const loadDashboardData = () => {
+    setLoading(true);
+    let summaryUrl = "/dashboard/summary";
+    if (startDate && endDate) {
+      summaryUrl += `?start_date=${startDate}&end_date=${endDate}`;
+    }
+
     Promise.all([
-      api.get<DashboardSummary>("/dashboard/summary"),
+      api.get<DashboardSummary>(summaryUrl),
       api.get<Product[]>("/products?low_stock_only=true&limit=10")
     ])
       .then(([s, ls]) => {
@@ -40,7 +55,16 @@ export default function DashboardPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  };
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [startDate, endDate]); // eslint-disable-line
+
+  const handleClearFilter = () => {
+    setStartDate("");
+    setEndDate("");
+  };
 
   if (loading) {
     return (
@@ -52,56 +76,113 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1>Dashboard</h1>
-        <p className="text-slate-500 text-sm mt-1">Real-time statistics for R.B Adhikari Stores</p>
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+        <div>
+          <h1>Dashboard</h1>
+          <p className="text-slate-500 text-sm mt-1">Real-time statistics for R.B Adhikari Stores</p>
+        </div>
+
+        {/* Calendar / Date Filter Controls */}
+        <div className="flex items-center gap-2 bg-white border border-border rounded-lg px-3 py-1.5 shadow-sm text-xs">
+          <div className="flex flex-col">
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Start Date</span>
+            <input
+              type="date"
+              className="border-0 p-0 text-slate-700 bg-transparent focus:ring-0 text-xs w-28 cursor-pointer"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="h-6 w-px bg-border mx-1"></div>
+          <div className="flex flex-col">
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">End Date</span>
+            <input
+              type="date"
+              className="border-0 p-0 text-slate-700 bg-transparent focus:ring-0 text-xs w-28 cursor-pointer"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+          {(startDate || endDate) && (
+            <button
+              onClick={handleClearFilter}
+              className="btn-secondary btn-sm px-2 py-0.5 ml-2 text-[10px] font-semibold text-slate-500 hover:text-slate-800"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Financial Summary section */}
-      <h3 className="text-slate-700 font-semibold mb-[-1rem]">Financial Summary</h3>
+      <h3 className="text-slate-700 font-semibold mb-[-1rem]">
+        {summary?.is_filtered ? "Filtered Financial Summary" : "Financial Summary"}
+      </h3>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
-        {/* Today Card */}
-        <div className="card shadow-sm border-l-4 border-emerald-500 flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Summary</p>
-            <p className={`text-2xl font-bold mt-2 ${Number(summary?.today_profit) >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-              Net Profit: Rs. {summary?.today_profit.toLocaleString()}
-            </p>
-            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
-              <p>Revenue: Rs. {summary?.today_revenue.toLocaleString()}</p>
-              <p className="text-red-500">Expenses: Rs. {summary?.today_expenses.toLocaleString()}</p>
+        {summary?.is_filtered ? (
+          <>
+            {/* Filtered Range Card */}
+            <div className="card shadow-sm border-l-4 border-sky-500 lg:col-span-3 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Summary for Selected Period: {startDate} to {endDate}
+                </p>
+                <p className={`text-3xl font-bold mt-2 ${Number(summary?.filtered_profit) >= 0 ? "text-sky-600" : "text-red-600"}`}>
+                  Net Profit: Rs. {Number(summary?.filtered_profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <div className="text-sm font-semibold text-slate-600 mt-4 space-y-1">
+                  <p>Total Revenue: Rs. {Number(summary?.filtered_revenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-red-500">Total Expenses: Rs. {Number(summary?.filtered_expenses).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-slate-500">Transactions: {summary?.filtered_sales_count} sales logged</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        ) : (
+          <>
+            {/* Today Card */}
+            <div className="card shadow-sm border-l-4 border-emerald-500 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Summary</p>
+                <p className={`text-2xl font-bold mt-2 ${Number(summary?.today_profit) >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+                  Net Profit: Rs. {Number(summary?.today_profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+                  <p>Revenue: Rs. {Number(summary?.today_revenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-red-500">Expenses: Rs. {Number(summary?.today_expenses).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>
+              </div>
+            </div>
 
-        {/* Month Card */}
-        <div className="card shadow-sm border-l-4 border-blue-500 flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Month's Summary</p>
-            <p className={`text-2xl font-bold mt-2 ${Number(summary?.month_profit) >= 0 ? "text-blue-600" : "text-red-600"}`}>
-              Net Profit: Rs. {summary?.month_profit.toLocaleString()}
-            </p>
-            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
-              <p>Revenue: Rs. {summary?.month_revenue.toLocaleString()}</p>
-              <p className="text-red-500">Expenses: Rs. {summary?.month_expenses.toLocaleString()}</p>
+            {/* Month Card */}
+            <div className="card shadow-sm border-l-4 border-blue-500 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Month's Summary</p>
+                <p className={`text-2xl font-bold mt-2 ${Number(summary?.month_profit) >= 0 ? "text-blue-600" : "text-red-600"}`}>
+                  Net Profit: Rs. {Number(summary?.month_profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+                  <p>Revenue: Rs. {Number(summary?.month_revenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-red-500">Expenses: Rs. {Number(summary?.month_expenses).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Year Card */}
-        <div className="card shadow-sm border-l-4 border-violet-500 flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Year's Summary</p>
-            <p className={`text-2xl font-bold mt-2 ${Number(summary?.year_profit) >= 0 ? "text-violet-600" : "text-red-600"}`}>
-              Net Profit: Rs. {summary?.year_profit.toLocaleString()}
-            </p>
-            <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
-              <p>Revenue: Rs. {summary?.year_revenue.toLocaleString()}</p>
-              <p className="text-red-500">Expenses: Rs. {summary?.year_expenses.toLocaleString()}</p>
+            {/* Year Card */}
+            <div className="card shadow-sm border-l-4 border-violet-500 flex flex-col justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">This Year's Summary</p>
+                <p className={`text-2xl font-bold mt-2 ${Number(summary?.year_profit) >= 0 ? "text-violet-600" : "text-red-600"}`}>
+                  Net Profit: Rs. {Number(summary?.year_profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <div className="text-xs font-semibold text-slate-600 mt-2 space-y-0.5">
+                  <p>Revenue: Rs. {Number(summary?.year_revenue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-red-500">Expenses: Rs. {Number(summary?.year_expenses).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
         {/* Whole Stock Price Card */}
         <div className="card shadow-sm border-l-4 border-amber-500 flex flex-col justify-between">

@@ -1,4 +1,5 @@
 from datetime import datetime, time
+from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends
 from app.core.database import get_db
@@ -27,6 +28,8 @@ def compute_sales_stats(sales):
 
 @router.get("/summary")
 def get_dashboard_summary(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -34,6 +37,38 @@ def get_dashboard_summary(
     today_start = datetime.combine(now.date(), time.min)
     month_start = datetime(now.year, now.month, 1)
     year_start = datetime(now.year, 1, 1)
+
+    # Optional Custom Range Query
+    is_filtered = False
+    filtered_revenue = 0.0
+    filtered_profit_net = 0.0
+    filtered_expenses_total = 0.0
+    filtered_count = 0
+
+    if start_date and end_date:
+        is_filtered = True
+        try:
+            if "T" in start_date:
+                range_start = datetime.fromisoformat(start_date)
+            else:
+                range_start = datetime.combine(datetime.strptime(start_date, "%Y-%m-%d").date(), time.min)
+            
+            if "T" in end_date:
+                range_end = datetime.fromisoformat(end_date)
+            else:
+                range_end = datetime.combine(datetime.strptime(end_date, "%Y-%m-%d").date(), time.max)
+        except Exception:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD or ISO 8601 format.")
+        
+        range_sales = db.query(Sale).filter(Sale.created_at >= range_start, Sale.created_at <= range_end).all()
+        r_rev, r_prof = compute_sales_stats(range_sales)
+        filtered_revenue = r_rev
+        filtered_count = len(range_sales)
+
+        range_expenses = db.query(Expense).filter(Expense.expense_date >= range_start, Expense.expense_date <= range_end).all()
+        filtered_expenses_total = sum(float(e.amount) for e in range_expenses)
+        filtered_profit_net = r_prof - filtered_expenses_total
 
     # Today's sales
     today_sales = db.query(Sale).filter(Sale.created_at >= today_start).all()
@@ -95,6 +130,11 @@ def get_dashboard_summary(
     total_customers = db.query(Customer).filter(Customer.is_active == True).count()
 
     return {
+        "is_filtered": is_filtered,
+        "filtered_revenue": filtered_revenue,
+        "filtered_profit": filtered_profit_net,
+        "filtered_expenses": filtered_expenses_total,
+        "filtered_sales_count": filtered_count,
         "today_revenue": today_revenue,
         "today_profit": today_profit_net,
         "today_expenses": today_expenses_total,
