@@ -85,11 +85,24 @@ export default function SalesHistoryPage() {
     return Number(sale.total) - totalCost;
   };
 
+  const filteredTotalAmount = filteredSales.reduce((sum, sale) => sum + Number(sale.total), 0);
+  const filteredTotalProfit = filteredSales.reduce((sum, sale) => sum + calculateBillProfit(sale), 0);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1>Sales History</h1>
-        <p className="text-slate-500 text-sm mt-1">Review previous sales invoices and records</p>
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div>
+          <h1>Sales History</h1>
+          <p className="text-slate-500 text-sm mt-1">Review previous sales invoices and records</p>
+        </div>
+        
+        {search && (
+          <div className="bg-emerald-50 border border-emerald-100 rounded-lg px-4 py-3 text-right shadow-sm">
+            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-1">Search Totals</p>
+            <p className="text-lg font-bold text-slate-800">Amount: Rs. {filteredTotalAmount.toFixed(2)}</p>
+            <p className="text-sm font-semibold text-emerald-600">Profit: Rs. {filteredTotalProfit.toFixed(2)}</p>
+          </div>
+        )}
       </div>
 
       <div className="w-full md:w-80">
