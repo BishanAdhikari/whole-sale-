@@ -18,10 +18,10 @@ from app.schemas.customer import CustomerCreate
 from app.core.config import settings
 
 # Test database safety guard
-if "rb_adhikari_stores_db" in settings.DATABASE_URL:
+if "wholesale" in settings.DATABASE_URL or "rb_adhikari_stores_db" in settings.DATABASE_URL:
     raise RuntimeError(
-        "TEST ERROR: Running tests on 'rb_adhikari_stores_db' is forbidden to prevent data loss! "
-        "Please specify a test database instead (e.g. DATABASE_URL=postgresql://postgres@localhost/rb_adhikari_stores_test pytest)"
+        "TEST ERROR: Running tests on production/main database is forbidden to prevent data loss! "
+        "Please specify a test database instead (e.g. DATABASE_URL=postgresql://postgres@localhost/wholesale_test pytest)"
     )
 
 # Test database session setup
@@ -50,9 +50,9 @@ def db():
         # Re-seed default admin user so developer can log in after tests run
         from app.core.security import hash_password
         admin = User(
-            full_name="RB Adhikari Admin",
-            email="admin@rbadhikari.com",
-            hashed_password=hash_password("admin123"),
+            full_name="Wholesale Stores Admin",
+            email="admin@wholesale.com",
+            hashed_password=hash_password("wholesale123"),
             role=UserRole.ADMIN,
             is_active=True
         )
@@ -64,7 +64,7 @@ def db():
         session.close()
 
 
-def test_rb_adhikari_stores_workflow(db):
+def test_wholesale_stores_workflow(db):
     # Setup test User
     user = User(
         full_name="Admin User",

@@ -1,1 +1,1 @@
-# R.B Adhikari Stores FastAPI Application Package
+# Wholesale Stores FastAPI Application Package

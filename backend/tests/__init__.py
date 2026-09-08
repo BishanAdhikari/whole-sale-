@@ -1,1 +1,1 @@
-# Tests package for R.B Adhikari Stores.
+# Tests package for Wholesale Stores.

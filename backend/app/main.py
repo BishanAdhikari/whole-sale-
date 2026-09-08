@@ -13,8 +13,8 @@ register_backup_listeners()
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="R.B Adhikari Stores — Backend",
-    description="Standalone POS and inventory management system for R.B Adhikari Stores.",
+    title="Wholesale Stores — Backend",
+    description="Standalone POS and inventory management system for Wholesale Stores.",
     version="1.0.0",
 )
 
@@ -23,7 +23,7 @@ _ALLOWED_ORIGINS = [
     o.strip()
     for o in os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:3001,http://127.0.0.1:3001"
+        "http://localhost:3005,http://127.0.0.1:3005"
     ).split(",")
     if o.strip()
 ]
@@ -48,4 +48,4 @@ app.include_router(expense_router)
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "rb-adhikari-stores-backend"}
+    return {"status": "ok", "service": "wholesale-stores-backend"}

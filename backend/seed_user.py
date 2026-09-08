@@ -8,23 +8,35 @@ def seed():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        existing = db.query(User).filter(User.email == "admin@rbadhikari.com").first()
-        if existing:
-            print(f"Admin user already exists: {existing.email}")
+        # Check if old admin exists and update or check if new admin exists
+        admin = db.query(User).filter(
+            (User.email == "admin@wholesale.com") | (User.email == "admin@rbadhikari.com")
+        ).first()
+
+        if admin:
+            admin.full_name = "Wholesale Stores Admin"
+            admin.email = "admin@wholesale.com"
+            admin.hashed_password = hash_password("wholesale123")
+            admin.role = UserRole.ADMIN
+            admin.is_active = True
+            db.commit()
+            print("Successfully updated admin user!")
+            print("Email: admin@wholesale.com")
+            print("Password: wholesale123")
             return
 
-        admin = User(
-            full_name="RB Adhikari Admin",
-            email="admin@rbadhikari.com",
-            hashed_password=hash_password("admin123"),
+        new_admin = User(
+            full_name="Wholesale Stores Admin",
+            email="admin@wholesale.com",
+            hashed_password=hash_password("wholesale123"),
             role=UserRole.ADMIN,
             is_active=True
         )
-        db.add(admin)
+        db.add(new_admin)
         db.commit()
         print("Successfully seeded admin user!")
-        print("Email: admin@rbadhikari.com")
-        print("Password: admin123")
+        print("Email: admin@wholesale.com")
+        print("Password: wholesale123")
     finally:
         db.close()
 

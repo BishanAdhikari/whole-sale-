@@ -79,7 +79,7 @@ export default function DashboardPage() {
       <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
           <h1>Dashboard</h1>
-          <p className="text-slate-500 text-sm mt-1">Real-time statistics for R.B Adhikari Stores</p>
+          <p className="text-slate-500 text-sm mt-1">Real-time statistics for Wholesale Stores</p>
         </div>
 
         {/* Calendar / Date Filter Controls */}

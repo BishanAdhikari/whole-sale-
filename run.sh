@@ -13,20 +13,20 @@ cleanup() {
 trap cleanup INT TERM
 
 echo "============================================="
-echo "   Starting R.B Adhikari Stores Panel"
+echo "   Starting Wholesale Stores Panel"
 echo "============================================="
 
-# 1. Start Backend (Uvicorn) on Port 8002
-echo "Starting Backend on http://localhost:8002..."
+# 1. Start Backend (Uvicorn) on Port 8005
+echo "Starting Backend on http://localhost:8005..."
 cd "$PROJECT_ROOT/backend"
 if [ -d "venv" ]; then
     source venv/bin/activate
 fi
-uvicorn app.main:app --reload --port 8002 &
+uvicorn app.main:app --reload --port 8005 &
 BACKEND_PID=$!
 
-# 2. Start Frontend (Next.js) on Port 3001
-echo "Starting Frontend on http://localhost:3001..."
+# 2. Start Frontend (Next.js) on Port 3005
+echo "Starting Frontend on http://localhost:3005..."
 cd "$PROJECT_ROOT/frontend"
 npm run dev &
 FRONTEND_PID=$!

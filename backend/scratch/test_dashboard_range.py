@@ -9,7 +9,7 @@ from app.models.user import User
 db = SessionLocal()
 
 # Retrieve a dummy admin user to run the dashboard function
-admin = db.query(User).filter(User.email == "admin@rbadhikari.com").first()
+admin = db.query(User).filter(User.email == "admin@wholesale.com").first()
 
 if admin:
     # 1. Test normal summary

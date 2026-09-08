@@ -6,6 +6,11 @@ node_modules/
 # Environments
 /backend/venv/
 /backend/.env
+.env
+.env*.local
+*.local
+node_modules/
+/frontend/node_modules/
 
 # Python Cache
 __pycache__/

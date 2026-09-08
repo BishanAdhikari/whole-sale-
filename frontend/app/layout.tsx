@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "R.B Adhikari Stores",
+  title: "Wholesale Stores",
   description: "Point of Sale & Inventory Management System",
 };
 

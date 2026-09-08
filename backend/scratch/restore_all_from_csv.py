@@ -23,8 +23,8 @@ BACKUP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "back
 users_to_seed = [
     {
         "id": UUID("81deef7f-2c4d-47bd-9efb-81f5dba1dbdd"),
-        "full_name": "RB Adhikari Admin",
-        "email": "admin@rbadhikari.com",
+        "full_name": "Wholesale Stores Admin",
+        "email": "admin@wholesale.com",
         "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$iHFu7b3XOickxJgTQogxxg$z0dhDCeOClpcKP/apMUcE1dlRq0GVm9VhZ2683rRdW8",
         "role": UserRole.ADMIN,
         "is_active": True
