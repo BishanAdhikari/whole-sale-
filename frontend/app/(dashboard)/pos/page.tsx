@@ -227,7 +227,7 @@ export default function POSPage() {
                   >
                     <div>
                       <p className="font-semibold text-slate-800">{p.name}</p>
-                      <p className="text-xs text-slate-400">Code: {p.product_code} | Stock: {p.quantity} {p.unit || "pcs"} | Cost: Rs. {Number(p.cost_price).toFixed(2)}</p>
+                      <p className="text-xs text-slate-400">Code: {p.product_code} | Stock: {p.quantity} {p.unit || "pcs"}</p>
                     </div>
                     <div className="flex items-center gap-4">
                       <span className="font-semibold text-slate-900">Rs. {Number(p.selling_price).toFixed(2)}</span>
