@@ -355,7 +355,7 @@ export default function InventoryPage() {
       )}
 
       {/* Add Product Modal */}
-      <Modal open={addModal} onClose={() => setAddModal(false)} title="Add New Product">
+      <Modal open={addModal} onClose={() => setAddModal(false)} title="Add New Product" size="lg">
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
             <label className="label">Product Name *</label>
@@ -380,9 +380,9 @@ export default function InventoryPage() {
                 Direct price or enter markup % (e.g. 10%)
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="label">Cost Price (Rs.)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Cost Price (Rs.)</label>
                 <input
                   className="input bg-white"
                   type="number"
@@ -394,7 +394,7 @@ export default function InventoryPage() {
                 />
               </div>
               <div>
-                <label className="label">Markup (%)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Markup (%)</label>
                 <div className="relative">
                   <input
                     className="input bg-white pr-7"
@@ -408,7 +408,7 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div>
-                <label className="label font-bold text-slate-900">
+                <label className="label font-bold text-slate-900 h-5 flex items-center whitespace-nowrap">
                   Selling Price (Rs.) *
                 </label>
                 <input
@@ -438,17 +438,17 @@ export default function InventoryPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div>
-              <label className="label">Opening Stock (Optional)</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Opening Stock (Optional)</label>
               <input className="input" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" />
             </div>
             <div>
-              <label className="label">Unit (e.g. box, meter)</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Unit (e.g. box, meter, pcs)</label>
               <input className="input" type="text" placeholder="pcs" value={unit} onChange={(e) => setUnit(e.target.value)} />
             </div>
             <div>
-              <label className="label">Reorder Threshold</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Reorder Threshold *</label>
               <input className="input" type="number" value={reorderThreshold} onChange={(e) => setReorderThreshold(e.target.value)} required />
             </div>
           </div>
@@ -460,7 +460,7 @@ export default function InventoryPage() {
       </Modal>
 
       {/* Edit Product Modal */}
-      <Modal open={editModal} onClose={() => setEditModal(false)} title={`Edit Product: ${selectedProduct?.name}`}>
+      <Modal open={editModal} onClose={() => setEditModal(false)} title={`Edit Product: ${selectedProduct?.name}`} size="lg">
         <form onSubmit={handleEdit} className="space-y-4">
           <div>
             <label className="label">Product Name *</label>
@@ -485,9 +485,9 @@ export default function InventoryPage() {
                 Direct price or enter markup % (e.g. 10%)
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="label">Cost Price (Rs.)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Cost Price (Rs.)</label>
                 <input
                   className="input bg-white"
                   type="number"
@@ -499,7 +499,7 @@ export default function InventoryPage() {
                 />
               </div>
               <div>
-                <label className="label">Markup (%)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Markup (%)</label>
                 <div className="relative">
                   <input
                     className="input bg-white pr-7"
@@ -513,7 +513,7 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div>
-                <label className="label font-bold text-slate-900">
+                <label className="label font-bold text-slate-900 h-5 flex items-center whitespace-nowrap">
                   Selling Price (Rs.) *
                 </label>
                 <input
@@ -543,13 +543,13 @@ export default function InventoryPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <div>
-              <label className="label">Unit (e.g. box, meter)</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Unit (e.g. box, meter, pcs)</label>
               <input className="input" type="text" placeholder="pcs" value={unit} onChange={(e) => setUnit(e.target.value)} />
             </div>
             <div>
-              <label className="label">Reorder Threshold *</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Reorder Threshold *</label>
               <input className="input" type="number" value={reorderThreshold} onChange={(e) => setReorderThreshold(e.target.value)} required />
             </div>
           </div>

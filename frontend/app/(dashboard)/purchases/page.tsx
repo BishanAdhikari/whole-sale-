@@ -637,7 +637,7 @@ export default function PurchasesPage() {
       </Modal>
 
       {/* Quick Add Product Modal */}
-      <Modal open={newProductModal} onClose={() => setNewProductModal(false)} title="Quick Create Product">
+      <Modal open={newProductModal} onClose={() => setNewProductModal(false)} title="Quick Create Product" size="lg">
         <form onSubmit={handleCreateProduct} className="space-y-4">
           <div>
             <label className="label">Product Name *</label>
@@ -661,9 +661,9 @@ export default function PurchasesPage() {
                 Direct price or enter markup % (e.g. 10%)
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="label">Cost Price (Rs.)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Cost Price (Rs.)</label>
                 <input
                   className="input bg-white"
                   type="number"
@@ -675,7 +675,7 @@ export default function PurchasesPage() {
                 />
               </div>
               <div>
-                <label className="label">Markup (%)</label>
+                <label className="label h-5 flex items-center whitespace-nowrap">Markup (%)</label>
                 <div className="relative">
                   <input
                     className="input bg-white pr-7"
@@ -689,7 +689,7 @@ export default function PurchasesPage() {
                 </div>
               </div>
               <div>
-                <label className="label font-bold text-slate-900">
+                <label className="label font-bold text-slate-900 h-5 flex items-center whitespace-nowrap">
                   Selling Price (Rs.) *
                 </label>
                 <input
@@ -719,13 +719,13 @@ export default function PurchasesPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <div>
-              <label className="label">Unit (e.g. box, meter, pcs)</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Unit (e.g. box, meter, pcs)</label>
               <input className="input" type="text" placeholder="pcs" value={newProdUnit} onChange={(e) => setNewProdUnit(e.target.value)} />
             </div>
             <div>
-              <label className="label">Reorder Threshold *</label>
+              <label className="label h-5 flex items-center whitespace-nowrap">Reorder Threshold *</label>
               <input className="input" type="number" value={newProdThreshold} onChange={(e) => setNewProdThreshold(e.target.value)} required />
             </div>
           </div>
