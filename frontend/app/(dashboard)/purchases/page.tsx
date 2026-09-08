@@ -43,6 +43,16 @@ export default function PurchasesPage() {
   const [newProdUnit, setNewProdUnit] = useState("pcs");
   const [newProdThreshold, setNewProdThreshold] = useState("5");
 
+  // Quick Add Supplier state
+  const [newSupplierModal, setNewSupplierModal] = useState(false);
+  const [supplierName, setSupplierName] = useState("");
+  const [supplierContact, setSupplierContact] = useState("");
+  const [supplierPhone, setSupplierPhone] = useState("");
+  const [supplierEmail, setSupplierEmail] = useState("");
+  const [supplierAddress, setSupplierAddress] = useState("");
+  const [supplierPanVat, setSupplierPanVat] = useState("");
+  const [creatingSupplier, setCreatingSupplier] = useState(false);
+
   const [editingPurchaseId, setEditingPurchaseId] = useState<string | null>(null);
 
   const loadData = () => {
@@ -164,6 +174,51 @@ export default function PurchasesPage() {
       addToCart(created);
     } catch (err: any) {
       show(err.message, "error");
+    }
+  };
+
+  const handleQuickAddSupplier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supplierName.trim()) {
+      show("Supplier company name is mandatory", "error");
+      return;
+    }
+    if (!supplierPhone.trim()) {
+      show("Supplier phone number is mandatory", "error");
+      return;
+    }
+    setCreatingSupplier(true);
+    try {
+      const created = await api.post<Supplier>("/suppliers/", {
+        name: supplierName.trim(),
+        contact_person: supplierContact.trim() || undefined,
+        phone: supplierPhone.trim(),
+        email: supplierEmail.trim() || undefined,
+        address: supplierAddress.trim() || undefined,
+        pan_vat: supplierPanVat.trim() || undefined
+      });
+      show(`Supplier '${created.name}' registered successfully!`, "success");
+
+      setNewSupplierModal(false);
+      setSupplierName("");
+      setSupplierContact("");
+      setSupplierPhone("");
+      setSupplierEmail("");
+      setSupplierAddress("");
+      setSupplierPanVat("");
+
+      // Refresh suppliers list
+      const updatedSupps = await api.get<Supplier[]>("/suppliers");
+      setSuppliers(updatedSupps);
+
+      // Auto-select this newly registered supplier
+      if (created?.id) {
+        setSelectedSupplierId(created.id);
+      }
+    } catch (err: any) {
+      show(err.message || "Failed to register supplier", "error");
+    } finally {
+      setCreatingSupplier(false);
     }
   };
 
@@ -444,20 +499,39 @@ export default function PurchasesPage() {
 
             <div className="border-t border-border pt-4 space-y-4">
               <div>
-                <label className="label">Select Supplier *</label>
-                <select
-                  className="input"
-                  value={selectedSupplierId}
-                  onChange={(e) => setSelectedSupplierId(e.target.value)}
-                  required
-                >
-                  <option value="">-- Choose Supplier --</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} {s.phone ? `(${s.phone})` : ""}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="label mb-0 font-medium">Select Supplier *</label>
+                  <button
+                    type="button"
+                    onClick={() => setNewSupplierModal(true)}
+                    className="text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline cursor-pointer"
+                  >
+                    + New Supplier
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    className="input flex-1"
+                    value={selectedSupplierId}
+                    onChange={(e) => setSelectedSupplierId(e.target.value)}
+                    required
+                  >
+                    <option value="">-- Choose Supplier --</option>
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} {s.phone ? `(${s.phone})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setNewSupplierModal(true)}
+                    className="btn-primary text-xs px-3 py-1.5 shrink-0 whitespace-nowrap"
+                    title="Register New Supplier"
+                  >
+                    + Add
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -658,6 +732,86 @@ export default function PurchasesPage() {
           <div className="flex gap-3 justify-end pt-4">
             <button className="btn-secondary" type="button" onClick={() => setNewProductModal(false)}>Cancel</button>
             <button className="btn-primary" type="submit">Create & Add to Cart</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Quick Add Supplier Modal */}
+      <Modal open={newSupplierModal} onClose={() => setNewSupplierModal(false)} title="Register Supplier">
+        <form onSubmit={handleQuickAddSupplier} className="space-y-4">
+          <div>
+            <label className="label font-semibold text-slate-900">Supplier Company Name *</label>
+            <input
+              className="input"
+              type="text"
+              placeholder="e.g. Acme Distributions"
+              value={supplierName}
+              onChange={(e) => setSupplierName(e.target.value)}
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Contact Person</label>
+              <input
+                className="input"
+                type="text"
+                placeholder="e.g. John Doe"
+                value={supplierContact}
+                onChange={(e) => setSupplierContact(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">PAN / VAT Number</label>
+              <input
+                className="input"
+                type="text"
+                value={supplierPanVat}
+                onChange={(e) => setSupplierPanVat(e.target.value)}
+                placeholder="e.g. 123456789"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label font-semibold text-slate-900">Phone Number *</label>
+              <input
+                className="input"
+                type="tel"
+                value={supplierPhone}
+                onChange={(e) => setSupplierPhone(e.target.value)}
+                placeholder="e.g. 98XXXXXXXX"
+                required
+              />
+            </div>
+            <div>
+              <label className="label">Email Address</label>
+              <input
+                className="input"
+                type="email"
+                value={supplierEmail}
+                onChange={(e) => setSupplierEmail(e.target.value)}
+                placeholder="supplier@example.com"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="label">Address</label>
+            <input
+              className="input"
+              type="text"
+              placeholder="e.g. Kathmandu, Nepal"
+              value={supplierAddress}
+              onChange={(e) => setSupplierAddress(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-3 justify-end pt-4">
+            <button className="btn-secondary" type="button" onClick={() => setNewSupplierModal(false)}>
+              Cancel
+            </button>
+            <button className="btn-primary" type="submit" disabled={creatingSupplier}>
+              {creatingSupplier ? "Registering..." : "Register Vendor"}
+            </button>
           </div>
         </form>
       </Modal>
