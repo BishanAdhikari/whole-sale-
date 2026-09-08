@@ -40,14 +40,22 @@ export default function SuppliersPage() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name.trim()) {
+      show("Supplier company name is mandatory", "error");
+      return;
+    }
+    if (!phone.trim()) {
+      show("Supplier phone number is mandatory", "error");
+      return;
+    }
     try {
       await api.post("/suppliers/", {
-        name,
-        contact_person: contactPerson || undefined,
-        phone: phone || undefined,
-        email: email || undefined,
-        address: address || undefined,
-        pan_vat: panVat || undefined
+        name: name.trim(),
+        contact_person: contactPerson.trim() || undefined,
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        address: address.trim() || undefined,
+        pan_vat: panVat.trim() || undefined
       });
       show("Supplier registered successfully", "success");
       setAddModal(false);
@@ -66,14 +74,22 @@ export default function SuppliersPage() {
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSupplier) return;
+    if (!name.trim()) {
+      show("Supplier company name is mandatory", "error");
+      return;
+    }
+    if (!phone.trim()) {
+      show("Supplier phone number is mandatory", "error");
+      return;
+    }
     try {
       await api.put(`/suppliers/${selectedSupplier.id}`, {
-        name,
-        contact_person: contactPerson || undefined,
-        phone: phone || undefined,
-        email: email || undefined,
-        address: address || undefined,
-        pan_vat: panVat || undefined
+        name: name.trim(),
+        contact_person: contactPerson.trim() || undefined,
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        address: address.trim() || undefined,
+        pan_vat: panVat.trim() || undefined
       });
       show("Supplier updated successfully", "success");
       setEditModal(false);
@@ -121,7 +137,7 @@ export default function SuppliersPage() {
         <input
           className="input"
           type="text"
-          placeholder="Search by vendor name or contact..."
+          placeholder="Search by supplier name or phone..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -170,7 +186,7 @@ export default function SuppliersPage() {
       <Modal open={addModal} onClose={() => setAddModal(false)} title="Register Supplier">
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <label className="label">Supplier Company Name *</label>
+            <label className="label font-semibold text-slate-900">Supplier Company Name *</label>
             <input className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -185,8 +201,8 @@ export default function SuppliersPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Phone Number</label>
-              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <label className="label font-semibold text-slate-900">Phone Number *</label>
+              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98XXXXXXXX" required />
             </div>
             <div>
               <label className="label">Email Address</label>
@@ -208,7 +224,7 @@ export default function SuppliersPage() {
       <Modal open={editModal} onClose={() => setEditModal(false)} title={`Edit Supplier: ${selectedSupplier?.name}`}>
         <form onSubmit={handleEdit} className="space-y-4">
           <div>
-            <label className="label">Supplier Company Name *</label>
+            <label className="label font-semibold text-slate-900">Supplier Company Name *</label>
             <input className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -223,8 +239,8 @@ export default function SuppliersPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Phone Number</label>
-              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <label className="label font-semibold text-slate-900">Phone Number *</label>
+              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98XXXXXXXX" required />
             </div>
             <div>
               <label className="label">Email Address</label>

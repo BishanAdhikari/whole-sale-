@@ -10,15 +10,16 @@ def get_supplier_by_id(db: Session, supplier_id: uuid.UUID) -> Supplier | None:
     return db.query(Supplier).filter(Supplier.id == supplier_id).first()
 
 
-def get_suppliers(db: Session, limit: int = 50, offset: int = 0, q: str = "") -> list[Supplier]:
+def get_suppliers(db: Session, limit: int = 1000, offset: int = 0, q: str = "") -> list[Supplier]:
     query = db.query(Supplier).filter(Supplier.is_active == True)
     if q:
+        search_term = f"%{q.strip()}%"
         query = query.filter(
-            (Supplier.name.ilike(f"%{q}%")) |
-            (Supplier.contact_person.ilike(f"%{q}%")) |
-            (Supplier.phone.ilike(f"%{q}%"))
+            Supplier.name.ilike(search_term) |
+            (Supplier.phone.isnot(None) & Supplier.phone.ilike(search_term)) |
+            (Supplier.contact_person.isnot(None) & Supplier.contact_person.ilike(search_term))
         )
-    return query.offset(offset).limit(limit).all()
+    return query.order_by(Supplier.created_at.desc()).offset(offset).limit(limit).all()
 
 
 def create_supplier(db: Session, supplier_in: SupplierCreate) -> Supplier:

@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field
 
 
 class SupplierCreate(BaseModel):
-    name: str
+    name: str = Field(..., min_length=1, description="Supplier company name is mandatory")
     contact_person: Optional[str] = None
-    phone: Optional[str] = None
+    phone: str = Field(..., min_length=1, max_length=25, description="Phone number is mandatory")
     email: Optional[str] = None
     address: Optional[str] = None
     pan_vat: Optional[str] = None

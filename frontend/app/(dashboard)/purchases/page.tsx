@@ -453,7 +453,9 @@ export default function PurchasesPage() {
                 >
                   <option value="">-- Choose Supplier --</option>
                   {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>
+                      {s.name} {s.phone ? `(${s.phone})` : ""}
+                    </option>
                   ))}
                 </select>
               </div>
