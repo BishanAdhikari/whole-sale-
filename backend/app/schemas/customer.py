@@ -5,8 +5,8 @@ from pydantic import BaseModel, Field
 
 
 class CustomerCreate(BaseModel):
-    full_name: str
-    phone: Optional[str] = Field(default=None, max_length=20)
+    full_name: str = Field(..., min_length=1, description="Full name is mandatory")
+    phone: str = Field(..., min_length=1, max_length=25, description="Phone number is mandatory")
     address: Optional[str] = None
     pan_vat: Optional[str] = None
 

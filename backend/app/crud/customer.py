@@ -12,14 +12,15 @@ def get_customer_by_phone(db: Session, phone: str) -> Customer | None:
     return db.query(Customer).filter(Customer.phone == phone, Customer.is_active == True).first()
 
 
-def get_customers(db: Session, limit: int = 50, offset: int = 0, q: str = "") -> list[Customer]:
+def get_customers(db: Session, limit: int = 1000, offset: int = 0, q: str = "") -> list[Customer]:
     query = db.query(Customer).filter(Customer.is_active == True)
     if q:
+        search_term = f"%{q.strip()}%"
         query = query.filter(
-            Customer.full_name.ilike(f"%{q}%") |
-            Customer.phone.ilike(f"%{q}%")
+            Customer.full_name.ilike(search_term) |
+            (Customer.phone.isnot(None) & Customer.phone.ilike(search_term))
         )
-    return query.offset(offset).limit(limit).all()
+    return query.order_by(Customer.created_at.desc()).offset(offset).limit(limit).all()
 
 
 def create_customer(db: Session, customer_in: CustomerCreate) -> Customer:

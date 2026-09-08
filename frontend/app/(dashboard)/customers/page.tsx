@@ -40,12 +40,20 @@ export default function CustomersPage() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!fullName.trim()) {
+      show("Customer full name is mandatory", "error");
+      return;
+    }
+    if (!phone.trim()) {
+      show("Customer phone number is mandatory", "error");
+      return;
+    }
     try {
       await api.post("/customers/", {
-        full_name: fullName,
-        phone: phone || undefined,
-        address: address || undefined,
-        pan_vat: panVat || undefined
+        full_name: fullName.trim(),
+        phone: phone.trim(),
+        address: address.trim() || undefined,
+        pan_vat: panVat.trim() || undefined
       });
       show("Customer registered successfully", "success");
       setAddModal(false);
@@ -62,12 +70,20 @@ export default function CustomersPage() {
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer) return;
+    if (!fullName.trim()) {
+      show("Customer full name is mandatory", "error");
+      return;
+    }
+    if (!phone.trim()) {
+      show("Customer phone number is mandatory", "error");
+      return;
+    }
     try {
       await api.put(`/customers/${selectedCustomer.id}`, {
-        full_name: fullName,
-        phone: phone || undefined,
-        address: address || undefined,
-        pan_vat: panVat || undefined
+        full_name: fullName.trim(),
+        phone: phone.trim(),
+        address: address.trim() || undefined,
+        pan_vat: panVat.trim() || undefined
       });
       show("Customer details updated successfully", "success");
       setEditModal(false);
@@ -179,8 +195,8 @@ export default function CustomersPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Phone Number</label>
-              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <label className="label font-semibold text-slate-900">Phone Number *</label>
+              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98XXXXXXXX" required />
             </div>
             <div>
               <label className="label">PAN / VAT Number</label>
@@ -207,8 +223,8 @@ export default function CustomersPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Phone Number</label>
-              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <label className="label font-semibold text-slate-900">Phone Number *</label>
+              <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 98XXXXXXXX" required />
             </div>
             <div>
               <label className="label">PAN / VAT Number</label>

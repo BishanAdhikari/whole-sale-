@@ -27,18 +27,19 @@ export default function POSPage() {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
-  // Quick Add Customer state
+  // Customer search & registration state
   const [customerModal, setCustomerModal] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
   const [newCustName, setNewCustName] = useState("");
   const [newCustPhone, setNewCustPhone] = useState("");
-  const [newCustEmail, setNewCustEmail] = useState("");
   const [newCustAddress, setNewCustAddress] = useState("");
   const [newCustPanVat, setNewCustPanVat] = useState("");
 
   useEffect(() => {
     Promise.all([
       api.get<Product[]>("/products?limit=1000"),
-      api.get<Customer[]>("/customers")
+      api.get<Customer[]>("/customers?limit=1000")
     ])
       .then(([p, c]) => {
         setProducts(p);
@@ -53,27 +54,42 @@ export default function POSPage() {
     p.product_code.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const filteredCustomers = customers.filter((c) => {
+    if (!customerSearch.trim()) return true;
+    const term = customerSearch.toLowerCase().trim();
+    const nameMatch = c.full_name.toLowerCase().includes(term);
+    const phoneMatch = c.phone ? c.phone.toLowerCase().includes(term) : false;
+    return nameMatch || phoneMatch;
+  });
+
+  const selectedCustomerObj = customers.find((c) => c.id === selectedCustomerId);
+
   const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCustName) return;
+    if (!newCustName.trim()) {
+      show("Customer full name is mandatory", "error");
+      return;
+    }
+    if (!newCustPhone.trim()) {
+      show("Customer phone number is mandatory", "error");
+      return;
+    }
     try {
       const created = await api.post<Customer>("/customers/", {
-        full_name: newCustName,
-        phone: newCustPhone || undefined,
-        email: newCustEmail || undefined,
-        address: newCustAddress || undefined,
-        pan_vat: newCustPanVat || undefined
+        full_name: newCustName.trim(),
+        phone: newCustPhone.trim(),
+        address: newCustAddress.trim() || undefined,
+        pan_vat: newCustPanVat.trim() || undefined
       });
       show(`Customer '${created.full_name}' registered successfully!`, "success");
       
       setCustomerModal(false);
       setNewCustName("");
       setNewCustPhone("");
-      setNewCustEmail("");
       setNewCustAddress("");
       setNewCustPanVat("");
 
-      const updatedCustomers = await api.get<Customer[]>("/customers");
+      const updatedCustomers = await api.get<Customer[]>("/customers?limit=1000");
       setCustomers(updatedCustomers);
 
       setSelectedCustomerId(created.id);
@@ -278,28 +294,106 @@ export default function POSPage() {
             {/* Config & Totals */}
             <div className="border-t border-border pt-4 space-y-4">
               <div>
-                <label className="label">Link Customer</label>
-                <div className="flex gap-2">
-                  <select
-                    className="input flex-1"
-                    value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                  >
-                    <option value="">-- Walk-in Customer --</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.full_name} {c.phone ? `(${c.phone})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="btn-primary shrink-0 px-3 py-2 text-xs"
-                    type="button"
-                    onClick={() => setCustomerModal(true)}
-                  >
-                    + New
-                  </button>
-                </div>
+                <label className="label font-semibold text-slate-800">Link Customer</label>
+                {selectedCustomerObj ? (
+                  <div className="flex items-center justify-between p-2.5 bg-accent-light/40 border border-accent/40 rounded-lg text-sm">
+                    <div>
+                      <div className="font-semibold text-accent">{selectedCustomerObj.full_name}</div>
+                      <div className="text-xs text-slate-500 font-mono">Phone: {selectedCustomerObj.phone || "N/A"}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-xs text-slate-500 hover:text-red-600 bg-white border border-border px-2.5 py-1 rounded-md font-medium transition-colors"
+                      onClick={() => setSelectedCustomerId("")}
+                    >
+                      Clear / Walk-in ✕
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <input
+                          className="input pr-8 text-xs"
+                          type="text"
+                          placeholder="Search customer by name or phone..."
+                          value={customerSearch}
+                          onChange={(e) => {
+                            setCustomerSearch(e.target.value);
+                            setCustomerDropdownOpen(true);
+                          }}
+                          onFocus={() => setCustomerDropdownOpen(true)}
+                        />
+                        {customerSearch && (
+                          <button
+                            type="button"
+                            className="absolute right-2.5 top-2 text-xs text-slate-400 hover:text-slate-600"
+                            onClick={() => setCustomerSearch("")}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        className="btn-primary shrink-0 px-3 py-1.5 text-xs font-semibold"
+                        type="button"
+                        onClick={() => {
+                          setNewCustName(customerSearch);
+                          setCustomerModal(true);
+                        }}
+                      >
+                        + New
+                      </button>
+                    </div>
+
+                    {customerDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-border rounded-lg shadow-xl z-30 max-h-52 overflow-y-auto">
+                        <button
+                          type="button"
+                          className="w-full text-left px-3 py-2 text-xs text-slate-500 hover:bg-slate-50 border-b border-border font-medium"
+                          onClick={() => {
+                            setSelectedCustomerId("");
+                            setCustomerDropdownOpen(false);
+                            setCustomerSearch("");
+                          }}
+                        >
+                          -- Walk-in Customer (Default) --
+                        </button>
+                        {filteredCustomers.length > 0 ? (
+                          filteredCustomers.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className="w-full text-left px-3 py-2 text-sm hover:bg-accent-light/50 border-b border-slate-50 last:border-0 flex justify-between items-center group"
+                              onClick={() => {
+                                setSelectedCustomerId(c.id);
+                                setCustomerDropdownOpen(false);
+                                setCustomerSearch("");
+                              }}
+                            >
+                              <span className="font-medium text-slate-800 group-hover:text-accent">{c.full_name}</span>
+                              <span className="text-xs text-slate-400 font-mono">{c.phone || "No phone"}</span>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-3 py-3 text-center text-xs text-slate-400">
+                            No customer found matching "{customerSearch}".{" "}
+                            <span
+                              className="text-accent underline cursor-pointer font-medium"
+                              onClick={() => {
+                                setNewCustName(customerSearch);
+                                setCustomerModal(true);
+                                setCustomerDropdownOpen(false);
+                              }}
+                            >
+                              Register now?
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -320,36 +414,35 @@ export default function POSPage() {
                   onChange={(e) => setPaymentMethod(e.target.value)}
                 >
                   <option value="cash">Cash</option>
-                  <option value="qr">QR Code / Online</option>
-                  <option value="card">Card</option>
-                  <option value="pending">Pending</option>
+                  <option value="card">Card / POS</option>
+                  <option value="bank_transfer">Online / Fonepay / QR</option>
                 </select>
               </div>
 
-              {/* Final numbers */}
-              <div className="space-y-1 pt-2 border-t border-border">
-                <div className="flex justify-between text-sm text-slate-500">
-                  <span>Subtotal:</span>
+              {/* Order summary stats */}
+              <div className="space-y-2 pt-2 border-t border-border text-sm">
+                <div className="flex justify-between text-slate-500">
+                  <span>Subtotal</span>
                   <span>Rs. {subtotal.toFixed(2)}</span>
                 </div>
                 {discountVal > 0 && (
-                  <div className="flex justify-between text-sm text-emerald-600">
-                    <span>Discount:</span>
-                    <span>-Rs. {discountVal.toFixed(2)}</span>
+                  <div className="flex justify-between text-emerald-600">
+                    <span>Discount</span>
+                    <span>- Rs. {discountVal.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-base font-bold text-slate-900 pt-1">
-                  <span>Total:</span>
-                  <span>Rs. {total.toFixed(2)}</span>
+                <div className="flex justify-between font-bold text-lg text-slate-900 pt-2 border-t border-border">
+                  <span>Final Total</span>
+                  <span className="text-accent">Rs. {total.toFixed(2)}</span>
                 </div>
               </div>
 
               <button
-                className="btn-primary w-full"
-                onClick={handleCheckout}
+                className="btn-primary w-full py-3 text-base font-bold shadow-md hover:shadow-lg transition-all"
                 disabled={cart.length === 0 || checkoutLoading}
+                onClick={handleCheckout}
               >
-                {checkoutLoading ? <div className="flex justify-center"><Spinner size={4} /></div> : "Complete checkout"}
+                {checkoutLoading ? "Processing Sale..." : `Pay Rs. ${total.toFixed(2)}`}
               </button>
             </div>
           </div>
@@ -360,18 +453,19 @@ export default function POSPage() {
       <Modal open={customerModal} onClose={() => setCustomerModal(false)} title="Quick Register Customer">
         <form onSubmit={handleCreateCustomer} className="space-y-4">
           <div>
-            <label className="label">Full Name *</label>
+            <label className="label font-semibold text-slate-900">Full Name *</label>
             <input className="input" type="text" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} required />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Phone (Optional)</label>
-              <input className="input" type="text" value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Email (Optional)</label>
-              <input className="input" type="email" value={newCustEmail} onChange={(e) => setNewCustEmail(e.target.value)} />
-            </div>
+          <div>
+            <label className="label font-semibold text-slate-900">Phone Number *</label>
+            <input
+              className="input"
+              type="tel"
+              value={newCustPhone}
+              onChange={(e) => setNewCustPhone(e.target.value)}
+              placeholder="e.g. 98XXXXXXXX"
+              required
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
