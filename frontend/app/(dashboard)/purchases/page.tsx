@@ -37,6 +37,8 @@ export default function PurchasesPage() {
   const [newProdName, setNewProdName] = useState("");
   const [newProdCode, setNewProdCode] = useState("");
   const [newProdSku, setNewProdSku] = useState("");
+  const [newProdCostPrice, setNewProdCostPrice] = useState("");
+  const [newProdMarginPercent, setNewProdMarginPercent] = useState("");
   const [newProdSellingPrice, setNewProdSellingPrice] = useState("");
   const [newProdUnit, setNewProdUnit] = useState("pcs");
   const [newProdThreshold, setNewProdThreshold] = useState("5");
@@ -50,10 +52,10 @@ export default function PurchasesPage() {
       api.get<Supplier[]>("/suppliers"),
       api.get<SupplierPurchase[]>("/suppliers/purchases")
     ])
-      .then(([p, s, pur]) => {
-        setProducts(p);
-        setSuppliers(s);
-        setPurchases(pur);
+      .then(([prods, supps, purchs]) => {
+        setProducts(prods);
+        setSuppliers(supps);
+        setPurchases(purchs);
       })
       .catch((err) => show(err.message, "error"))
       .finally(() => setLoading(false));
@@ -63,16 +65,81 @@ export default function PurchasesPage() {
     loadData();
   }, []); // eslint-disable-line
 
+  const handleNewProdCostPriceChange = (val: string) => {
+    setNewProdCostPrice(val);
+    const cost = parseFloat(val);
+    const margin = parseFloat(newProdMarginPercent);
+    if (!isNaN(cost) && cost > 0 && !isNaN(margin)) {
+      const calculated = cost + (cost * margin) / 100;
+      setNewProdSellingPrice(calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2));
+    } else if (!isNaN(cost) && cost > 0 && newProdSellingPrice && !isNaN(parseFloat(newProdSellingPrice))) {
+      const sp = parseFloat(newProdSellingPrice);
+      const calculatedMargin = ((sp - cost) / cost) * 100;
+      setNewProdMarginPercent(calculatedMargin % 1 === 0 ? calculatedMargin.toString() : calculatedMargin.toFixed(1));
+    }
+  };
+
+  const handleNewProdMarginChange = (val: string) => {
+    setNewProdMarginPercent(val);
+    const margin = parseFloat(val);
+    const cost = parseFloat(newProdCostPrice);
+    if (!isNaN(cost) && cost > 0) {
+      if (!isNaN(margin)) {
+        const calculated = cost + (cost * margin) / 100;
+        setNewProdSellingPrice(calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2));
+      } else {
+        setNewProdSellingPrice("");
+      }
+    } else if (val) {
+      show("Please enter Cost Price first to calculate markup percentage", "error");
+    }
+  };
+
+  const handleNewProdSellingPriceChange = (val: string) => {
+    if (val.includes("%")) {
+      const numericPart = parseFloat(val.replace("%", "").trim());
+      const cost = parseFloat(newProdCostPrice);
+      if (!isNaN(numericPart)) {
+        setNewProdMarginPercent(numericPart.toString());
+        if (!isNaN(cost) && cost > 0) {
+          const calculated = cost + (cost * numericPart) / 100;
+          const spStr = calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2);
+          setNewProdSellingPrice(spStr);
+          return;
+        } else {
+          show("Please enter Cost Price first to calculate percentage", "error");
+          setNewProdSellingPrice(val);
+          return;
+        }
+      }
+    }
+
+    setNewProdSellingPrice(val);
+    const sp = parseFloat(val);
+    const cost = parseFloat(newProdCostPrice);
+    if (!isNaN(sp) && !isNaN(cost) && cost > 0) {
+      const calculatedMargin = ((sp - cost) / cost) * 100;
+      setNewProdMarginPercent(calculatedMargin % 1 === 0 ? calculatedMargin.toString() : calculatedMargin.toFixed(1));
+    } else {
+      setNewProdMarginPercent("");
+    }
+  };
+
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProdName) return;
+    const sp = parseFloat(newProdSellingPrice);
+    if (isNaN(sp) || sp <= 0) {
+      show("Selling price is mandatory and must be greater than 0", "error");
+      return;
+    }
     try {
       const created = await api.post<Product>("/products/", {
         name: newProdName,
         product_code: newProdCode || undefined,
         sku: newProdSku || undefined,
-        selling_price: newProdSellingPrice ? parseFloat(newProdSellingPrice) : undefined,
-        cost_price: undefined,
+        selling_price: sp,
+        cost_price: newProdCostPrice ? parseFloat(newProdCostPrice) : undefined,
         quantity: 0,
         reorder_threshold: parseInt(newProdThreshold) || 5,
         unit: newProdUnit || "pcs"
@@ -83,6 +150,8 @@ export default function PurchasesPage() {
       setNewProdName("");
       setNewProdCode("");
       setNewProdSku("");
+      setNewProdCostPrice("");
+      setNewProdMarginPercent("");
       setNewProdSellingPrice("");
       setNewProdUnit("pcs");
       setNewProdThreshold("5");
@@ -508,19 +577,81 @@ export default function PurchasesPage() {
               <input className="input" type="text" value={newProdSku} onChange={(e) => setNewProdSku(e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Selling Price (Rs.) (Optional)</label>
-              <input className="input" type="number" step="0.01" value={newProdSellingPrice} onChange={(e) => setNewProdSellingPrice(e.target.value)} placeholder="0.00" />
+          {/* Pricing & Markup Section */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">Pricing & Markup</span>
+              <span className="text-[11px] text-slate-500">
+                Direct price or enter markup % (e.g. 10%)
+              </span>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="label">Cost Price (Rs.)</label>
+                <input
+                  className="input bg-white"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={newProdCostPrice}
+                  onChange={(e) => handleNewProdCostPriceChange(e.target.value)}
+                  placeholder="e.g. 500"
+                />
+              </div>
+              <div>
+                <label className="label">Markup (%)</label>
+                <div className="relative">
+                  <input
+                    className="input bg-white pr-7"
+                    type="number"
+                    step="0.1"
+                    value={newProdMarginPercent}
+                    onChange={(e) => handleNewProdMarginChange(e.target.value)}
+                    placeholder="e.g. 10"
+                  />
+                  <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                </div>
+              </div>
+              <div>
+                <label className="label font-bold text-slate-900">
+                  Selling Price (Rs.) *
+                </label>
+                <input
+                  className="input bg-white font-semibold text-slate-900 border-accent/50 focus:border-accent"
+                  type="text"
+                  value={newProdSellingPrice}
+                  onChange={(e) => handleNewProdSellingPriceChange(e.target.value)}
+                  placeholder="e.g. 550 or 10%"
+                  required
+                />
+              </div>
+            </div>
+            {newProdCostPrice && newProdSellingPrice && !isNaN(parseFloat(newProdCostPrice)) && !isNaN(parseFloat(newProdSellingPrice)) && (
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60 text-slate-600">
+                <span>
+                  Unit Profit:{" "}
+                  <strong className={parseFloat(newProdSellingPrice) >= parseFloat(newProdCostPrice) ? "text-emerald-600" : "text-red-600"}>
+                    Rs. {(parseFloat(newProdSellingPrice) - parseFloat(newProdCostPrice)).toFixed(2)}
+                  </strong>
+                </span>
+                {newProdMarginPercent && (
+                  <span className="text-slate-500">
+                    Markup: <strong className="text-slate-800">+{newProdMarginPercent}%</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="label">Unit (e.g. box, meter, pcs)</label>
               <input className="input" type="text" placeholder="pcs" value={newProdUnit} onChange={(e) => setNewProdUnit(e.target.value)} />
             </div>
-          </div>
-          <div>
-            <label className="label">Reorder Threshold</label>
-            <input className="input" type="number" value={newProdThreshold} onChange={(e) => setNewProdThreshold(e.target.value)} required />
+            <div>
+              <label className="label">Reorder Threshold *</label>
+              <input className="input" type="number" value={newProdThreshold} onChange={(e) => setNewProdThreshold(e.target.value)} required />
+            </div>
           </div>
           <div className="flex gap-3 justify-end pt-4">
             <button className="btn-secondary" type="button" onClick={() => setNewProductModal(false)}>Cancel</button>

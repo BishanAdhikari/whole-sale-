@@ -29,6 +29,7 @@ export default function InventoryPage() {
   const [reorderThreshold, setReorderThreshold] = useState("5");
   const [unit, setUnit] = useState("pcs");
   const [costPrice, setCostPrice] = useState("");
+  const [marginPercent, setMarginPercent] = useState("");
   const [adjustDelta, setAdjustDelta] = useState("");
   const [adjustReason, setAdjustReason] = useState("purchase");
 
@@ -53,14 +54,97 @@ export default function InventoryPage() {
     loadProducts();
   }, [search, filter]); // eslint-disable-line
 
+  const handleCostPriceChange = (val: string) => {
+    setCostPrice(val);
+    const cost = parseFloat(val);
+    const margin = parseFloat(marginPercent);
+    if (!isNaN(cost) && cost > 0 && !isNaN(margin)) {
+      const calculated = cost + (cost * margin) / 100;
+      setSellingPrice(calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2));
+    } else if (!isNaN(cost) && cost > 0 && sellingPrice && !isNaN(parseFloat(sellingPrice))) {
+      const sp = parseFloat(sellingPrice);
+      const calculatedMargin = ((sp - cost) / cost) * 100;
+      setMarginPercent(calculatedMargin % 1 === 0 ? calculatedMargin.toString() : calculatedMargin.toFixed(1));
+    }
+  };
+
+  const handleMarginChange = (val: string) => {
+    setMarginPercent(val);
+    const margin = parseFloat(val);
+    const cost = parseFloat(costPrice);
+    if (!isNaN(cost) && cost > 0) {
+      if (!isNaN(margin)) {
+        const calculated = cost + (cost * margin) / 100;
+        setSellingPrice(calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2));
+      } else {
+        setSellingPrice("");
+      }
+    } else if (val) {
+      show("Please enter Cost Price first to calculate percentage markup", "error");
+    }
+  };
+
+  const handleSellingPriceChange = (val: string) => {
+    // Detect percentage notation like "10%"
+    if (val.includes("%")) {
+      const numericPart = parseFloat(val.replace("%", "").trim());
+      const cost = parseFloat(costPrice);
+      if (!isNaN(numericPart)) {
+        setMarginPercent(numericPart.toString());
+        if (!isNaN(cost) && cost > 0) {
+          const calculated = cost + (cost * numericPart) / 100;
+          const spStr = calculated % 1 === 0 ? calculated.toString() : calculated.toFixed(2);
+          setSellingPrice(spStr);
+          return;
+        } else {
+          show("Please enter Cost Price first to calculate percentage", "error");
+          setSellingPrice(val);
+          return;
+        }
+      }
+    }
+
+    setSellingPrice(val);
+    const sp = parseFloat(val);
+    const cost = parseFloat(costPrice);
+    if (!isNaN(sp) && !isNaN(cost) && cost > 0) {
+      const calculatedMargin = ((sp - cost) / cost) * 100;
+      setMarginPercent(calculatedMargin % 1 === 0 ? calculatedMargin.toString() : calculatedMargin.toFixed(1));
+    } else {
+      setMarginPercent("");
+    }
+  };
+
+  const resetForm = () => {
+    setName("");
+    setProductCode("");
+    setSku("");
+    setSellingPrice("");
+    setCostPrice("");
+    setMarginPercent("");
+    setQuantity("");
+    setUnit("pcs");
+    setReorderThreshold("5");
+  };
+
+  const openAdd = () => {
+    resetForm();
+    setAddModal(true);
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sp = parseFloat(sellingPrice);
+    if (isNaN(sp) || sp <= 0) {
+      show("Selling price is mandatory and must be greater than 0", "error");
+      return;
+    }
     try {
       await api.post("/products/", {
         name,
         product_code: productCode || undefined,
         sku: sku || undefined,
-        selling_price: sellingPrice ? parseFloat(sellingPrice) : undefined,
+        selling_price: sp,
         cost_price: costPrice ? parseFloat(costPrice) : undefined,
         quantity: parseInt(quantity) || 0,
         reorder_threshold: parseInt(reorderThreshold) || 5,
@@ -68,14 +152,7 @@ export default function InventoryPage() {
       });
       show("Product added successfully", "success");
       setAddModal(false);
-      // Clear forms
-      setName("");
-      setProductCode("");
-      setSku("");
-      setSellingPrice("");
-      setCostPrice("");
-      setQuantity("");
-      setUnit("pcs");
+      resetForm();
       loadProducts();
     } catch (err: any) {
       show(err.message, "error");
@@ -85,12 +162,17 @@ export default function InventoryPage() {
   const handleEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
+    const sp = parseFloat(sellingPrice);
+    if (isNaN(sp) || sp <= 0) {
+      show("Selling price is mandatory and must be greater than 0", "error");
+      return;
+    }
     try {
       await api.put(`/products/${selectedProduct.id}`, {
         name,
         product_code: productCode,
         sku: sku || undefined,
-        selling_price: parseFloat(sellingPrice),
+        selling_price: sp,
         cost_price: costPrice ? parseFloat(costPrice) : null,
         reorder_threshold: parseInt(reorderThreshold) || 5,
         unit: unit || "pcs"
@@ -125,8 +207,16 @@ export default function InventoryPage() {
     setName(p.name);
     setProductCode(p.product_code);
     setSku(p.sku || "");
-    setSellingPrice(p.selling_price.toString());
-    setCostPrice(p.cost_price ? p.cost_price.toString() : "");
+    const spStr = p.selling_price.toString();
+    const cpStr = p.cost_price ? p.cost_price.toString() : "";
+    setSellingPrice(spStr);
+    setCostPrice(cpStr);
+    if (p.cost_price && Number(p.cost_price) > 0) {
+      const margin = ((Number(p.selling_price) - Number(p.cost_price)) / Number(p.cost_price)) * 100;
+      setMarginPercent(margin % 1 === 0 ? margin.toString() : margin.toFixed(1));
+    } else {
+      setMarginPercent("");
+    }
     setReorderThreshold(p.reorder_threshold.toString());
     setUnit(p.unit || "pcs");
     setEditModal(true);
@@ -171,7 +261,7 @@ export default function InventoryPage() {
           <h1>Inventory & Stock</h1>
           <p className="text-slate-500 text-sm mt-1">Manage catalog and stock adjustments</p>
         </div>
-        <button className="btn-primary" onClick={() => setAddModal(true)}>
+        <button className="btn-primary" onClick={openAdd}>
           Add Product
         </button>
       </div>
@@ -281,16 +371,73 @@ export default function InventoryPage() {
               <input className="input" type="text" value={sku} onChange={(e) => setSku(e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Selling Price (Rs.) (Optional)</label>
-              <input className="input" type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} placeholder="0.00" />
+
+          {/* Pricing & Markup Section */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">Pricing & Markup</span>
+              <span className="text-[11px] text-slate-500">
+                Direct price or enter markup % (e.g. 10%)
+              </span>
             </div>
-            <div>
-              <label className="label">Cost Price (Rs.) (Optional)</label>
-              <input className="input" type="number" step="0.01" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="For earning calculations" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="label">Cost Price (Rs.)</label>
+                <input
+                  className="input bg-white"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={costPrice}
+                  onChange={(e) => handleCostPriceChange(e.target.value)}
+                  placeholder="e.g. 500"
+                />
+              </div>
+              <div>
+                <label className="label">Markup (%)</label>
+                <div className="relative">
+                  <input
+                    className="input bg-white pr-7"
+                    type="number"
+                    step="0.1"
+                    value={marginPercent}
+                    onChange={(e) => handleMarginChange(e.target.value)}
+                    placeholder="e.g. 10"
+                  />
+                  <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                </div>
+              </div>
+              <div>
+                <label className="label font-bold text-slate-900">
+                  Selling Price (Rs.) *
+                </label>
+                <input
+                  className="input bg-white font-semibold text-slate-900 border-accent/50 focus:border-accent"
+                  type="text"
+                  value={sellingPrice}
+                  onChange={(e) => handleSellingPriceChange(e.target.value)}
+                  placeholder="e.g. 550 or 10%"
+                  required
+                />
+              </div>
             </div>
+            {costPrice && sellingPrice && !isNaN(parseFloat(costPrice)) && !isNaN(parseFloat(sellingPrice)) && (
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60 text-slate-600">
+                <span>
+                  Unit Profit:{" "}
+                  <strong className={parseFloat(sellingPrice) >= parseFloat(costPrice) ? "text-emerald-600" : "text-red-600"}>
+                    Rs. {(parseFloat(sellingPrice) - parseFloat(costPrice)).toFixed(2)}
+                  </strong>
+                </span>
+                {marginPercent && (
+                  <span className="text-slate-500">
+                    Markup: <strong className="text-slate-800">+{marginPercent}%</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
+
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="label">Opening Stock (Optional)</label>
@@ -329,16 +476,73 @@ export default function InventoryPage() {
               <input className="input" type="text" value={sku} onChange={(e) => setSku(e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label">Selling Price (Rs.) *</label>
-              <input className="input" type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} required />
+
+          {/* Pricing & Markup Section */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">Pricing & Markup</span>
+              <span className="text-[11px] text-slate-500">
+                Direct price or enter markup % (e.g. 10%)
+              </span>
             </div>
-            <div>
-              <label className="label">Cost Price (Rs.) (Optional)</label>
-              <input className="input" type="number" step="0.01" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="For earning calculations" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="label">Cost Price (Rs.)</label>
+                <input
+                  className="input bg-white"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={costPrice}
+                  onChange={(e) => handleCostPriceChange(e.target.value)}
+                  placeholder="e.g. 500"
+                />
+              </div>
+              <div>
+                <label className="label">Markup (%)</label>
+                <div className="relative">
+                  <input
+                    className="input bg-white pr-7"
+                    type="number"
+                    step="0.1"
+                    value={marginPercent}
+                    onChange={(e) => handleMarginChange(e.target.value)}
+                    placeholder="e.g. 10"
+                  />
+                  <span className="absolute right-2.5 top-2.5 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                </div>
+              </div>
+              <div>
+                <label className="label font-bold text-slate-900">
+                  Selling Price (Rs.) *
+                </label>
+                <input
+                  className="input bg-white font-semibold text-slate-900 border-accent/50 focus:border-accent"
+                  type="text"
+                  value={sellingPrice}
+                  onChange={(e) => handleSellingPriceChange(e.target.value)}
+                  placeholder="e.g. 550 or 10%"
+                  required
+                />
+              </div>
             </div>
+            {costPrice && sellingPrice && !isNaN(parseFloat(costPrice)) && !isNaN(parseFloat(sellingPrice)) && (
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60 text-slate-600">
+                <span>
+                  Unit Profit:{" "}
+                  <strong className={parseFloat(sellingPrice) >= parseFloat(costPrice) ? "text-emerald-600" : "text-red-600"}>
+                    Rs. {(parseFloat(sellingPrice) - parseFloat(costPrice)).toFixed(2)}
+                  </strong>
+                </span>
+                {marginPercent && (
+                  <span className="text-slate-500">
+                    Markup: <strong className="text-slate-800">+{marginPercent}%</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="label">Unit (e.g. box, meter)</label>
